@@ -433,23 +433,55 @@
 
       <!-- MODULES -->
       <div class="section" id="section-modules">
-        <div class="section-title">🏗 ماژول‌های پلتفرم ARYAN</div>
-        <div class="section-desc">تمام ماژول‌های مستند شده در حافظه دستیار بارگذاری شده‌اند</div>
-        <div class="modules-grid">
-          <div class="module-card"><div class="module-icon">🏠</div><div><div class="module-name">هسته و HOME</div><div class="module-desc">AI GeoIP، Hub Topology، RTL/LTR</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
-          <div class="module-card"><div class="module-icon">💫</div><div><div class="module-name">صفحه اسپلش</div><div class="module-desc">تشخیص IP، تنظیم زبان و تاریخ</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
-          <div class="module-card"><div class="module-icon">💎</div><div><div class="module-name">رمز ارز ARYAN</div><div class="module-desc">۱۰۰ هزار تریلیون واحد، Smart Contract</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
-          <div class="module-card"><div class="module-icon">📧</div><div><div class="module-name">ماژول ایمیل</div><div class="module-desc">سیستم ایمیل یکپارچه</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
-          <div class="module-card"><div class="module-icon">🛒</div><div><div class="module-name">فروشگاه ARYAN</div><div class="module-desc">قیمت ثابت، استعلامی، لحظه‌ای</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
-          <div class="module-card"><div class="module-icon">⭐</div><div><div class="module-name">باشگاه مشتریان</div><div class="module-desc">VIP، طلایی، نقره‌ای — هر فصل</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
-          <div class="module-card"><div class="module-icon">🎯</div><div><div class="module-name">باشگاه بازاریابان</div><div class="module-desc">کمیسیون، تخفیف دوگانه</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
-          <div class="module-card"><div class="module-icon">🏢</div><div><div class="module-name">خدمات شرکت‌ها</div><div class="module-desc">DCC AI، CRM، مهندسی، پروژه</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
-          <div class="module-card"><div class="module-icon">📱</div><div><div class="module-name">شبکه اجتماعی</div><div class="module-desc">اینستا + واتس‌اپ + تلگرام</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
-          <div class="module-card"><div class="module-icon">💬</div><div><div class="module-name">تالار گفتگو</div><div class="module-desc">اتاق‌های عمومی/خصوصی، AI Moderation</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
-          <div class="module-card"><div class="module-icon">📈</div><div><div class="module-name">صرافی ARYAN</div><div class="module-desc">۳ باکس، چارت چندمقیاسه</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
-          <div class="module-card"><div class="module-icon">📰</div><div><div class="module-name">اخبار</div><div class="module-desc">اخبار پلتفرم و بازارهای مالی</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
-          <div class="module-card"><div class="module-icon">🔬</div><div><div class="module-name">پژوهش</div><div class="module-desc">تحقیق و پژوهش تخصصی</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
-          <div class="module-card"><div class="module-icon">ℹ️</div><div><div class="module-name">درباره ما</div><div class="module-desc">معرفی تیم و اهداف پلتفرم</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
+        <div class="section-title">🏗 مدیریت ماژول‌های پلتفرم</div>
+        <div class="section-desc">هر ماژول را فعال یا غیرفعال کنید و پرامپت اختصاصی آن را تنظیم نمایید</div>
+
+        <style>
+          .toggle-switch { position:relative; display:inline-block; width:44px; height:24px; }
+          .toggle-switch input { opacity:0; width:0; height:0; }
+          .toggle-slider {
+            position:absolute; cursor:pointer; top:0; left:0; right:0; bottom:0;
+            background:var(--bg3); border:1px solid var(--border); border-radius:24px; transition:.3s;
+          }
+          .toggle-slider:before {
+            position:absolute; content:""; height:16px; width:16px;
+            left:3px; bottom:3px; background:var(--text3); border-radius:50%; transition:.3s;
+          }
+          .toggle-switch input:checked + .toggle-slider { background:rgba(34,197,94,0.2); border-color:rgba(34,197,94,0.4); }
+          .toggle-switch input:checked + .toggle-slider:before { transform:translateX(20px); background:#22c55e; }
+          .module-perm-card {
+            background:var(--bg2); border:1px solid var(--border); border-radius:12px;
+            padding:18px 20px; margin-bottom:12px; transition:border-color 0.2s;
+          }
+          .module-perm-card.disabled { opacity:0.5; }
+          .module-perm-header { display:flex; align-items:center; gap:12px; }
+          .module-perm-icon { font-size:22px; flex-shrink:0; }
+          .module-perm-info { flex:1; }
+          .module-perm-name { font-size:14px; font-weight:600; color:var(--text); }
+          .module-perm-desc { font-size:12px; color:var(--text2); margin-top:2px; }
+          .module-perm-actions { display:flex; align-items:center; gap:10px; }
+          .expand-btn {
+            background:none; border:1px solid var(--border); border-radius:6px; color:var(--text2);
+            font-size:11px; padding:4px 10px; cursor:pointer; font-family:inherit; transition:all 0.2s;
+          }
+          .expand-btn:hover { border-color:var(--gold); color:var(--gold); }
+          .module-extra-prompt {
+            margin-top:14px; padding-top:14px; border-top:1px solid var(--border); display:none;
+          }
+          .module-extra-prompt.open { display:block; }
+          .group-label {
+            font-size:11px; font-weight:700; color:var(--text3); text-transform:uppercase;
+            letter-spacing:0.8px; padding:16px 0 8px;
+          }
+        </style>
+
+        <div id="modulePermsList">
+          <!-- لود از JS -->
+          <div style="color:var(--text2);font-size:13px;padding:20px">در حال بارگذاری ماژول‌ها...</div>
+        </div>
+
+        <div style="margin-top:20px">
+          <button class="btn-primary" onclick="saveModulePerms()">💾 ذخیره تنظیمات ماژول‌ها</button>
         </div>
       </div>
 
@@ -524,6 +556,24 @@ function showSection(name) {
   event.currentTarget.classList.add('active');
 }
 
+const ALL_MODULES = [
+  { id:'home',          icon:'🏠', name:'هسته و صفحه اصلی',    desc:'راهنمایی کلی و مسیریابی پلتفرم' },
+  { id:'store',         icon:'🛒', name:'فروشگاه ARYAN',         desc:'قیمت ثابت، استعلامی، لحظه‌ای، فاکتور سه‌گانه' },
+  { id:'customer_club', icon:'⭐', name:'باشگاه مشتریان',        desc:'VIP، طلایی، نقره‌ای — هفته آخر هر فصل' },
+  { id:'marketer_club', icon:'🎯', name:'باشگاه بازاریابان',     desc:'کمیسیون، تخفیف دوگانه، رتبه‌بندی' },
+  { id:'exchange',      icon:'📈', name:'صرافی ARYAN',            desc:'۳ باکس: ARYAN، بین‌المللی، آموزشی' },
+  { id:'crypto',        icon:'💎', name:'رمز ارز ARYAN',          desc:'۱۰۰ هزار تریلیون، فازهای قیمتی، Burn' },
+  { id:'social',        icon:'📱', name:'شبکه اجتماعی',           desc:'اینستاگرام + واتس‌اپ + تلگرام' },
+  { id:'forum',         icon:'💬', name:'تالار گفتگو',             desc:'اتاق‌های ۲۰۰ نفره، AI Moderation' },
+  { id:'news',          icon:'📰', name:'اخبار',                  desc:'اخبار پلتفرم و بازارهای مالی' },
+  // خدمات شرکت‌ها
+  { id:'dcc',           icon:'📄', name:'سیستم اداری (DCC)',      desc:'نامه، صورتجلسه، گزارش، مکاتبات' , group:'company' },
+  { id:'engineering',   icon:'🏗', name:'خدمات مهندسی',          desc:'طراحی ساختمان، سایت، قطعات صنعتی', group:'company' },
+  { id:'crm',           icon:'💼', name:'بازرگانی (CRM)',          desc:'مدیریت فروش، مشتریان، تامین‌کنندگان', group:'company' },
+  { id:'project',       icon:'📊', name:'خدمات فنی پروژه',        desc:'برنامه‌ریزی، صورت‌وضعیت، MSP، P6', group:'company' },
+  { id:'legal',         icon:'⚖️', name:'خدمات حقوقی',           desc:'قرارداد، شکواییه، مشاوره حقوقی', group:'company' },
+];
+
 async function loadSettings() {
   const res = await fetch('/api/admin/settings', {
     headers: { 'Authorization': 'Bearer ' + token }
@@ -546,6 +596,93 @@ async function loadSettings() {
   document.getElementById('apiKeyBadge').textContent = hasKey ? '✅ تنظیم شده' : '❌ تنظیم نشده';
   document.getElementById('apiKeyBadge').className = 'badge ' + (hasKey ? 'badge-success' : 'badge-error');
   document.getElementById('step1-icon').textContent = hasKey ? '✅' : '⬜';
+
+  buildModulePerms(settings.module_permissions || {});
+}
+
+function buildModulePerms(perms) {
+  const container = document.getElementById('modulePermsList');
+  container.innerHTML = '';
+
+  // ماژول‌های مستقل
+  const standalone = ALL_MODULES.filter(m => !m.group);
+  standalone.forEach(mod => {
+    container.appendChild(makeModuleCard(mod, perms));
+  });
+
+  // گروه خدمات شرکت‌ها
+  const groupLabel = document.createElement('div');
+  groupLabel.className = 'group-label';
+  groupLabel.textContent = '🏢 خدمات شرکت‌ها';
+  container.appendChild(groupLabel);
+
+  const company = ALL_MODULES.filter(m => m.group === 'company');
+  company.forEach(mod => {
+    container.appendChild(makeModuleCard(mod, perms));
+  });
+}
+
+function makeModuleCard(mod, perms) {
+  const enabled = perms[mod.id] !== false;
+  const card = document.createElement('div');
+  card.className = 'module-perm-card' + (enabled ? '' : ' disabled');
+  card.id = 'mod-card-' + mod.id;
+
+  card.innerHTML = `
+    <div class="module-perm-header">
+      <div class="module-perm-icon">${mod.icon}</div>
+      <div class="module-perm-info">
+        <div class="module-perm-name">${mod.name}</div>
+        <div class="module-perm-desc">${mod.desc}</div>
+      </div>
+      <div class="module-perm-actions">
+        <button class="expand-btn" onclick="toggleModuleExtra('${mod.id}')">⚙ پرامپت</button>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggle-${mod.id}" ${enabled ? 'checked' : ''}
+            onchange="onModuleToggle('${mod.id}', this.checked)">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+    <div class="module-extra-prompt" id="extra-${mod.id}">
+      <label style="font-size:12px;color:var(--text2);display:block;margin-bottom:6px">
+        دستورالعمل اضافی برای این ماژول (اختیاری):
+      </label>
+      <textarea class="form-textarea" id="prompt-${mod.id}" rows="3"
+        placeholder="مثال: همیشه قبل از تهیه نامه از کاربر تایید بخواه..."
+        style="font-size:12px;min-height:70px"></textarea>
+    </div>
+  `;
+  return card;
+}
+
+function toggleModuleExtra(id) {
+  const el = document.getElementById('extra-' + id);
+  el.classList.toggle('open');
+}
+
+function onModuleToggle(id, checked) {
+  const card = document.getElementById('mod-card-' + id);
+  if (checked) card.classList.remove('disabled');
+  else card.classList.add('disabled');
+}
+
+async function saveModulePerms() {
+  const perms = {};
+  const extraPrompts = {};
+  ALL_MODULES.forEach(mod => {
+    const toggle = document.getElementById('toggle-' + mod.id);
+    const promptEl = document.getElementById('prompt-' + mod.id);
+    if (toggle) perms[mod.id] = toggle.checked;
+    if (promptEl && promptEl.value.trim()) extraPrompts[mod.id] = promptEl.value.trim();
+  });
+  const res = await fetch('/api/admin/settings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+    body: JSON.stringify({ module_permissions: perms })
+  });
+  if (res.ok) showToast('تنظیمات ماژول‌ها ذخیره شد', 'success');
+  else showToast('خطا در ذخیره', 'error');
 }
 
 document.getElementById('tempInput')?.addEventListener('input', function() {

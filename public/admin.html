@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>پنل مدیریت ARYAN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --gold: #c9a227;
+      --gold-light: #e8c547;
+      --gold-dark: #9a7a1a;
+      --bg: #0a0a0f;
+      --bg2: #111118;
+      --bg3: #1a1a24;
+      --bg4: #16161f;
+      --border: #2a2a3a;
+      --text: #f0f0f5;
+      --text2: #9090a8;
+      --text3: #5a5a72;
+      --success: #22c55e;
+      --error: #f87171;
+      --warning: #fbbf24;
+    }
+    html, body { height: 100%; font-family: 'Vazirmatn', Tahoma, sans-serif; background: var(--bg); color: var(--text); }
+
+    /* LOGIN */
+    #loginScreen {
+      display: flex; align-items: center; justify-content: center; min-height: 100vh;
+    }
+    .login-card {
+      background: var(--bg2); border: 1px solid var(--border); border-radius: 16px;
+      padding: 40px; width: 380px; text-align: center;
+    }
+    .login-logo {
+      width: 72px; height: 72px; background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+      border-radius: 18px; display: flex; align-items: center; justify-content: center;
+      font-size: 36px; font-weight: 900; color: #0a0a0f; margin: 0 auto 20px;
+      box-shadow: 0 0 30px rgba(201,162,39,0.3);
+    }
+    .login-title { font-size: 22px; font-weight: 700; color: var(--gold-light); margin-bottom: 6px; }
+    .login-sub { font-size: 13px; color: var(--text2); margin-bottom: 28px; }
+    .login-input {
+      width: 100%; padding: 12px 16px; background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text); font-family: inherit; font-size: 14px;
+      outline: none; margin-bottom: 14px; text-align: center; letter-spacing: 4px;
+      transition: border-color 0.2s;
+    }
+    .login-input:focus { border-color: var(--gold); }
+    .login-btn {
+      width: 100%; padding: 12px; background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+      border: none; border-radius: 10px; color: #0a0a0f; font-family: inherit;
+      font-size: 15px; font-weight: 700; cursor: pointer; transition: all 0.2s;
+    }
+    .login-btn:hover { box-shadow: 0 0 20px rgba(201,162,39,0.4); }
+    .login-error { color: var(--error); font-size: 13px; margin-top: 10px; display: none; }
+
+    /* ADMIN PANEL */
+    #adminPanel { display: none; min-height: 100vh; }
+    .admin-header {
+      background: var(--bg2); border-bottom: 1px solid var(--border);
+      padding: 0 32px; display: flex; align-items: center; justify-content: space-between;
+      height: 64px; position: sticky; top: 0; z-index: 10;
+    }
+    .admin-logo { display: flex; align-items: center; gap: 12px; }
+    .admin-logo-icon {
+      width: 38px; height: 38px; background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+      border-radius: 9px; display: flex; align-items: center; justify-content: center;
+      font-size: 20px; font-weight: 900; color: #0a0a0f;
+    }
+    .admin-logo-text { font-size: 16px; font-weight: 700; color: var(--gold); }
+    .admin-logo-sub { font-size: 11px; color: var(--text3); }
+    .header-actions { display: flex; gap: 10px; align-items: center; }
+    .btn-outline {
+      padding: 8px 16px; background: transparent; border: 1px solid var(--border);
+      border-radius: 8px; color: var(--text2); font-family: inherit; font-size: 13px;
+      cursor: pointer; transition: all 0.2s; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-outline:hover { border-color: var(--gold); color: var(--gold); }
+    .btn-logout {
+      padding: 8px 16px; background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.2);
+      border-radius: 8px; color: var(--error); font-family: inherit; font-size: 13px; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-logout:hover { background: rgba(248,113,113,0.2); }
+
+    .admin-layout { display: flex; min-height: calc(100vh - 64px); }
+    .admin-sidebar {
+      width: 220px; background: var(--bg2); border-left: 1px solid var(--border);
+      padding: 20px 12px; flex-shrink: 0;
+    }
+    .nav-section-title {
+      font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase;
+      letter-spacing: 1px; padding: 8px 12px 4px;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 8px;
+      font-size: 13px; color: var(--text2); cursor: pointer; transition: all 0.2s; margin-bottom: 2px;
+    }
+    .nav-item:hover { background: var(--bg3); color: var(--text); }
+    .nav-item.active { background: rgba(201,162,39,0.1); color: var(--gold-light); }
+
+    .admin-content { flex: 1; padding: 32px; overflow-y: auto; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .section-title { font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    .section-desc { font-size: 13px; color: var(--text2); margin-bottom: 28px; }
+
+    /* CARDS */
+    .card {
+      background: var(--bg2); border: 1px solid var(--border); border-radius: 14px;
+      padding: 24px; margin-bottom: 20px;
+    }
+    .card-title {
+      font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 4px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .card-desc { font-size: 12px; color: var(--text2); margin-bottom: 20px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px;
+      border-radius: 20px; font-size: 11px; font-weight: 600;
+    }
+    .badge-success { background: rgba(34,197,94,0.15); color: var(--success); }
+    .badge-error { background: rgba(248,113,113,0.15); color: var(--error); }
+    .badge-warning { background: rgba(251,191,36,0.15); color: var(--warning); }
+
+    /* FORM */
+    .form-group { margin-bottom: 18px; }
+    .form-label { display: block; font-size: 13px; font-weight: 500; color: var(--text2); margin-bottom: 8px; }
+    .form-hint { font-size: 11px; color: var(--text3); margin-top: 5px; }
+    .form-input, .form-select, .form-textarea {
+      width: 100%; padding: 11px 14px; background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text); font-family: inherit; font-size: 14px;
+      outline: none; transition: border-color 0.2s;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--gold); }
+    .form-select { appearance: none; cursor: pointer; }
+    .form-textarea { resize: vertical; min-height: 100px; line-height: 1.6; }
+    .form-input[type="password"] { letter-spacing: 3px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    /* API KEY INPUT */
+    .key-wrapper { position: relative; }
+    .key-wrapper .form-input { padding-left: 44px; }
+    .eye-btn {
+      position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; color: var(--text2); cursor: pointer; padding: 4px;
+    }
+    .key-status {
+      display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px;
+    }
+
+    /* BUTTONS */
+    .btn-primary {
+      padding: 11px 24px; background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+      border: none; border-radius: 10px; color: #0a0a0f; font-family: inherit;
+      font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.2s;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn-primary:hover { box-shadow: 0 0 16px rgba(201,162,39,0.4); transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    .btn-danger {
+      padding: 11px 24px; background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.3);
+      border-radius: 10px; color: var(--error); font-family: inherit; font-size: 14px;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .btn-danger:hover { background: rgba(248,113,113,0.2); }
+    .btn-test {
+      padding: 11px 20px; background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.3);
+      border-radius: 10px; color: var(--success); font-family: inherit; font-size: 13px;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .btn-test:hover { background: rgba(34,197,94,0.2); }
+    .form-actions { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+
+    /* TOAST */
+    .toast {
+      position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(80px);
+      background: var(--bg2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 20px; font-size: 13px; box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      transition: transform 0.3s ease; z-index: 999; display: flex; align-items: center; gap: 8px;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.success { border-color: rgba(34,197,94,0.4); }
+    .toast.error { border-color: rgba(248,113,113,0.4); }
+
+    /* STATS */
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+    .stat-card {
+      background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 20px;
+    }
+    .stat-value { font-size: 28px; font-weight: 700; color: var(--gold-light); }
+    .stat-label { font-size: 12px; color: var(--text2); margin-top: 4px; }
+
+    /* MODULES TABLE */
+    .modules-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .module-card {
+      background: var(--bg3); border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px; display: flex; align-items: center; gap: 12px;
+    }
+    .module-icon { font-size: 22px; }
+    .module-name { font-size: 14px; font-weight: 500; color: var(--text); }
+    .module-desc { font-size: 11px; color: var(--text2); margin-top: 2px; }
+    .module-status { margin-right: auto; }
+
+    /* DIVIDER */
+    .divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+    /* CHAT PREVIEW */
+    .chat-preview-link {
+      display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px;
+      background: rgba(201,162,39,0.1); border: 1px solid rgba(201,162,39,0.3);
+      border-radius: 10px; color: var(--gold-light); font-size: 14px; text-decoration: none;
+      transition: all 0.2s;
+    }
+    .chat-preview-link:hover { background: rgba(201,162,39,0.2); }
+
+    @media (max-width: 900px) {
+      .admin-sidebar { width: 180px; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .form-row { grid-template-columns: 1fr; }
+      .modules-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .admin-sidebar { display: none; }
+      .admin-content { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">A</div>
+    <div class="login-title">پنل مدیریت ARYAN</div>
+    <div class="login-sub">برای ورود رمز عبور مدیر را وارد کنید</div>
+    <input type="password" class="login-input" id="passwordInput" placeholder="رمز عبور" autocomplete="current-password">
+    <button class="login-btn" onclick="doLogin()">ورود به پنل مدیریت</button>
+    <div class="login-error" id="loginError">رمز عبور اشتباه است</div>
+  </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div id="adminPanel">
+  <div class="admin-header">
+    <div class="admin-logo">
+      <div class="admin-logo-icon">A</div>
+      <div>
+        <div class="admin-logo-text">ARYAN</div>
+        <div class="admin-logo-sub">پنل مدیریت</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <a href="/" target="_blank" class="btn-outline">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        مشاهده چت
+      </a>
+      <button class="btn-logout" onclick="doLogout()">خروج</button>
+    </div>
+  </div>
+
+  <div class="admin-layout">
+    <nav class="admin-sidebar">
+      <div class="nav-section-title">داشبورد</div>
+      <div class="nav-item active" onclick="showSection('overview')">📊 خلاصه وضعیت</div>
+      <div class="nav-section-title" style="margin-top:12px">تنظیمات</div>
+      <div class="nav-item" onclick="showSection('apikeys')">🔑 کلیدهای API</div>
+      <div class="nav-item" onclick="showSection('aiconfig')">🤖 تنظیمات هوش مصنوعی</div>
+      <div class="nav-item" onclick="showSection('chatconfig')">💬 تنظیمات چت</div>
+      <div class="nav-section-title" style="margin-top:12px">سیستم</div>
+      <div class="nav-item" onclick="showSection('modules')">🏗 ماژول‌های پلتفرم</div>
+      <div class="nav-item" onclick="showSection('security')">🔒 امنیت</div>
+    </nav>
+
+    <div class="admin-content">
+
+      <!-- OVERVIEW -->
+      <div class="section active" id="section-overview">
+        <div class="section-title">خلاصه وضعیت</div>
+        <div class="section-desc">وضعیت کلی دستیار هوشمند ARYAN</div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value" id="stat-api">—</div>
+            <div class="stat-label">وضعیت API</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" style="color:#e8c547" id="stat-model">—</div>
+            <div class="stat-label">مدل فعال</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" style="color:#22c55e">14</div>
+            <div class="stat-label">ماژول‌های پلتفرم</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" style="color:#60a5fa">فعال</div>
+            <div class="stat-label">وضعیت سرور</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">🚀 دسترسی سریع</div>
+          <div class="card-desc">لینک‌های مهم پلتفرم</div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <a href="/" target="_blank" class="chat-preview-link">💬 باز کردن دستیار چت</a>
+            <a href="https://mysaifcity.ir" target="_blank" class="btn-outline">🌐 mysaifcity.ir</a>
+            <a href="https://aryan.com" target="_blank" class="btn-outline">🌐 aryan.com</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">⚙️ راهنمای راه‌اندازی</div>
+          <div class="card-desc">برای فعال‌سازی دستیار هوشمند مراحل زیر را تکمیل کنید</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;align-items:center;gap:10px;padding:12px;background:var(--bg3);border-radius:8px">
+              <span id="step1-icon">⬜</span>
+              <div>
+                <div style="font-size:13px;font-weight:500">مرحله ۱: وارد کردن کلید OpenAI API</div>
+                <div style="font-size:11px;color:var(--text2)">از بخش «کلیدهای API» کلید خود را وارد کنید</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;padding:12px;background:var(--bg3);border-radius:8px">
+              <span>✅</span>
+              <div>
+                <div style="font-size:13px;font-weight:500">مرحله ۲: پلتفرم ARYAN در حافظه AI</div>
+                <div style="font-size:11px;color:var(--text2)">تمام ۱۴ ماژول پلتفرم در سیستم‌پرامپت دستیار بارگذاری شده‌اند</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;padding:12px;background:var(--bg3);border-radius:8px">
+              <span>✅</span>
+              <div>
+                <div style="font-size:13px;font-weight:500">مرحله ۳: سرور فعال</div>
+                <div style="font-size:11px;color:var(--text2)">سرور در حال اجرا و آماده پاسخگویی است</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- API KEYS -->
+      <div class="section" id="section-apikeys">
+        <div class="section-title">🔑 کلیدهای API</div>
+        <div class="section-desc">مجوزهای دسترسی به سرویس‌های خارجی را اینجا مدیریت کنید</div>
+
+        <div class="card">
+          <div class="card-title">
+            OpenAI API Key
+            <span class="badge" id="apiKeyBadge">در حال بررسی...</span>
+          </div>
+          <div class="card-desc">این کلید برای اتصال دستیار هوشمند به مدل‌های زبانی GPT استفاده می‌شود. کلید خود را از <a href="https://platform.openai.com/api-keys" target="_blank" style="color:var(--gold)">platform.openai.com</a> دریافت کنید.</div>
+          <div class="form-group">
+            <label class="form-label">کلید API</label>
+            <div class="key-wrapper">
+              <input type="password" class="form-input" id="apiKeyInput" placeholder="sk-proj-...">
+              <button class="eye-btn" onclick="toggleApiKey()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <div class="form-hint">کلید به صورت رمزنگاری شده در سرور ذخیره می‌شود و هرگز نمایش داده نمی‌شود</div>
+          </div>
+          <div class="form-actions">
+            <button class="btn-primary" onclick="saveApiKey()">💾 ذخیره کلید</button>
+            <button class="btn-test" onclick="testApiKey()">🧪 تست اتصال</button>
+          </div>
+          <div id="apiTestResult" style="margin-top:12px;font-size:13px;display:none"></div>
+        </div>
+      </div>
+
+      <!-- AI CONFIG -->
+      <div class="section" id="section-aiconfig">
+        <div class="section-title">🤖 تنظیمات هوش مصنوعی</div>
+        <div class="section-desc">مدل و رفتار دستیار هوشمند را تنظیم کنید</div>
+
+        <div class="card">
+          <div class="card-title">انتخاب مدل</div>
+          <div class="card-desc">مدل GPT که دستیار از آن استفاده می‌کند</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">مدل GPT</label>
+              <select class="form-select" id="modelSelect">
+                <option value="gpt-4o">GPT-4o (توصیه می‌شود)</option>
+                <option value="gpt-4o-mini">GPT-4o Mini (سریع‌تر، کم‌هزینه‌تر)</option>
+                <option value="gpt-4-turbo">GPT-4 Turbo</option>
+                <option value="gpt-3.5-turbo">GPT-3.5 Turbo (اقتصادی)</option>
+              </select>
+              <div class="form-hint">GPT-4o بهترین کیفیت پاسخ را دارد</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">حداکثر توکن پاسخ</label>
+              <input type="number" class="form-input" id="maxTokensInput" min="256" max="16000" step="256">
+              <div class="form-hint">تعداد کلمات پاسخ (۸۱۹۲ توصیه می‌شود)</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">دمای پاسخ (Temperature): <span id="tempValue">0.7</span></label>
+            <input type="range" id="tempInput" min="0" max="1" step="0.1" style="width:100%;accent-color:var(--gold)">
+            <div class="form-hint">۰ = دقیق‌تر و قطعی‌تر | ۱ = خلاقانه‌تر و متنوع‌تر</div>
+          </div>
+          <button class="btn-primary" onclick="saveAIConfig()">💾 ذخیره تنظیمات AI</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">افزودن دستورالعمل اختصاصی</div>
+          <div class="card-desc">اگر می‌خواهید دستیار رفتار خاصی داشته باشد اینجا وارد کنید (اختیاری)</div>
+          <div class="form-group">
+            <textarea class="form-textarea" id="extraPromptInput" placeholder="مثال: همیشه پاسخ‌ها را با سلام شروع کن، یا فقط به سوالات مربوط به پلتفرم ARYAN پاسخ بده..."></textarea>
+          </div>
+          <button class="btn-primary" onclick="saveAIConfig()">💾 ذخیره</button>
+        </div>
+      </div>
+
+      <!-- CHAT CONFIG -->
+      <div class="section" id="section-chatconfig">
+        <div class="section-title">💬 تنظیمات ظاهر چت</div>
+        <div class="section-desc">متن‌ها و ظاهر رابط کاربری دستیار را سفارشی کنید</div>
+
+        <div class="card">
+          <div class="card-title">متن‌های رابط کاربری</div>
+          <div class="form-group">
+            <label class="form-label">عنوان صفحه</label>
+            <input type="text" class="form-input" id="siteTitleInput" placeholder="دستیار هوشمند ARYAN">
+          </div>
+          <div class="form-group">
+            <label class="form-label">پیام خوش‌آمدگویی</label>
+            <textarea class="form-textarea" id="welcomeInput" placeholder="من با تمام ماژول‌ها..."></textarea>
+          </div>
+          <button class="btn-primary" onclick="saveChatConfig()">💾 ذخیره تنظیمات</button>
+        </div>
+      </div>
+
+      <!-- MODULES -->
+      <div class="section" id="section-modules">
+        <div class="section-title">🏗 ماژول‌های پلتفرم ARYAN</div>
+        <div class="section-desc">تمام ماژول‌های مستند شده در حافظه دستیار بارگذاری شده‌اند</div>
+        <div class="modules-grid">
+          <div class="module-card"><div class="module-icon">🏠</div><div><div class="module-name">هسته و HOME</div><div class="module-desc">AI GeoIP، Hub Topology، RTL/LTR</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
+          <div class="module-card"><div class="module-icon">💫</div><div><div class="module-name">صفحه اسپلش</div><div class="module-desc">تشخیص IP، تنظیم زبان و تاریخ</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
+          <div class="module-card"><div class="module-icon">💎</div><div><div class="module-name">رمز ارز ARYAN</div><div class="module-desc">۱۰۰ هزار تریلیون واحد، Smart Contract</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
+          <div class="module-card"><div class="module-icon">📧</div><div><div class="module-name">ماژول ایمیل</div><div class="module-desc">سیستم ایمیل یکپارچه</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
+          <div class="module-card"><div class="module-icon">🛒</div><div><div class="module-name">فروشگاه ARYAN</div><div class="module-desc">قیمت ثابت، استعلامی، لحظه‌ای</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
+          <div class="module-card"><div class="module-icon">⭐</div><div><div class="module-name">باشگاه مشتریان</div><div class="module-desc">VIP، طلایی، نقره‌ای — هر فصل</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
+          <div class="module-card"><div class="module-icon">🎯</div><div><div class="module-name">باشگاه بازاریابان</div><div class="module-desc">کمیسیون، تخفیف دوگانه</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
+          <div class="module-card"><div class="module-icon">🏢</div><div><div class="module-name">خدمات شرکت‌ها</div><div class="module-desc">DCC AI، CRM، مهندسی، پروژه</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
+          <div class="module-card"><div class="module-icon">📱</div><div><div class="module-name">شبکه اجتماعی</div><div class="module-desc">اینستا + واتس‌اپ + تلگرام</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
+          <div class="module-card"><div class="module-icon">💬</div><div><div class="module-name">تالار گفتگو</div><div class="module-desc">اتاق‌های عمومی/خصوصی، AI Moderation</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
+          <div class="module-card"><div class="module-icon">📈</div><div><div class="module-name">صرافی ARYAN</div><div class="module-desc">۳ باکس، چارت چندمقیاسه</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
+          <div class="module-card"><div class="module-icon">📰</div><div><div class="module-name">اخبار</div><div class="module-desc">اخبار پلتفرم و بازارهای مالی</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
+          <div class="module-card"><div class="module-icon">🔬</div><div><div class="module-name">پژوهش</div><div class="module-desc">تحقیق و پژوهش تخصصی</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
+          <div class="module-card"><div class="module-icon">ℹ️</div><div><div class="module-name">درباره ما</div><div class="module-desc">معرفی تیم و اهداف پلتفرم</div></div><div class="module-status"><span class="badge badge-success">✓ فعال</span></div></div>
+        </div>
+      </div>
+
+      <!-- SECURITY -->
+      <div class="section" id="section-security">
+        <div class="section-title">🔒 امنیت</div>
+        <div class="section-desc">تنظیمات امنیتی پنل مدیریت</div>
+        <div class="card">
+          <div class="card-title">تغییر رمز عبور پنل مدیریت</div>
+          <div class="card-desc">رمز عبور پیش‌فرض: <code style="background:var(--bg3);padding:2px 6px;border-radius:4px;font-size:12px">aryan1234</code> — حتماً آن را تغییر دهید</div>
+          <div class="form-group">
+            <label class="form-label">رمز عبور فعلی</label>
+            <input type="password" class="form-input" id="currentPass" placeholder="رمز عبور فعلی">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">رمز عبور جدید</label>
+              <input type="password" class="form-input" id="newPass" placeholder="رمز عبور جدید">
+            </div>
+            <div class="form-group">
+              <label class="form-label">تکرار رمز عبور جدید</label>
+              <input type="password" class="form-input" id="confirmPass" placeholder="تکرار رمز عبور">
+            </div>
+          </div>
+          <button class="btn-primary" onclick="changePassword()">🔒 تغییر رمز عبور</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let token = sessionStorage.getItem('aryan_admin_token');
+let settings = {};
+
+async function doLogin() {
+  const pass = document.getElementById('passwordInput').value;
+  const res = await fetch('/api/admin/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: pass })
+  });
+  const data = await res.json();
+  if (data.token) {
+    token = data.token;
+    sessionStorage.setItem('aryan_admin_token', token);
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('adminPanel').style.display = 'block';
+    loadSettings();
+  } else {
+    document.getElementById('loginError').style.display = 'block';
+    setTimeout(() => document.getElementById('loginError').style.display = 'none', 3000);
+  }
+}
+
+document.getElementById('passwordInput')?.addEventListener('keydown', e => {
+  if (e.key === 'Enter') doLogin();
+});
+
+function doLogout() {
+  sessionStorage.removeItem('aryan_admin_token');
+  location.reload();
+}
+
+function showSection(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('section-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+async function loadSettings() {
+  const res = await fetch('/api/admin/settings', {
+    headers: { 'Authorization': 'Bearer ' + token }
+  });
+  if (res.status === 401) { doLogout(); return; }
+  settings = await res.json();
+
+  document.getElementById('modelSelect').value = settings.model || 'gpt-4o';
+  document.getElementById('maxTokensInput').value = settings.max_tokens || 8192;
+  document.getElementById('tempInput').value = settings.temperature || 0.7;
+  document.getElementById('tempValue').textContent = settings.temperature || 0.7;
+  document.getElementById('extraPromptInput').value = settings.system_prompt_extra || '';
+  document.getElementById('siteTitleInput').value = settings.site_title || '';
+  document.getElementById('welcomeInput').value = settings.welcome_message || '';
+  document.getElementById('stat-model').textContent = (settings.model || 'gpt-4o').replace('gpt-', 'GPT-');
+
+  const hasKey = settings.has_api_key;
+  document.getElementById('stat-api').textContent = hasKey ? '✅' : '❌';
+  document.getElementById('stat-api').style.fontSize = '28px';
+  document.getElementById('apiKeyBadge').textContent = hasKey ? '✅ تنظیم شده' : '❌ تنظیم نشده';
+  document.getElementById('apiKeyBadge').className = 'badge ' + (hasKey ? 'badge-success' : 'badge-error');
+  document.getElementById('step1-icon').textContent = hasKey ? '✅' : '⬜';
+}
+
+document.getElementById('tempInput')?.addEventListener('input', function() {
+  document.getElementById('tempValue').textContent = this.value;
+});
+
+function toggleApiKey() {
+  const inp = document.getElementById('apiKeyInput');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+async function saveApiKey() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  if (!key) { showToast('کلید API را وارد کنید', 'error'); return; }
+  const res = await fetch('/api/admin/settings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+    body: JSON.stringify({ openai_api_key: key })
+  });
+  if (res.ok) {
+    document.getElementById('apiKeyInput').value = '';
+    showToast('کلید API با موفقیت ذخیره شد', 'success');
+    loadSettings();
+  } else {
+    showToast('خطا در ذخیره کلید', 'error');
+  }
+}
+
+async function testApiKey() {
+  const result = document.getElementById('apiTestResult');
+  result.style.display = 'block';
+  result.innerHTML = '<span style="color:var(--text2)">⏳ در حال تست...</span>';
+  const res = await fetch('/api/admin/test-api', {
+    headers: { 'Authorization': 'Bearer ' + token }
+  });
+  const data = await res.json();
+  if (data.success) {
+    result.innerHTML = '<span style="color:var(--success)">✅ اتصال موفق! مدل: ' + data.model + '</span>';
+  } else {
+    result.innerHTML = '<span style="color:var(--error)">❌ خطا: ' + (data.error || 'کلید نامعتبر') + '</span>';
+  }
+}
+
+async function saveAIConfig() {
+  const res = await fetch('/api/admin/settings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+    body: JSON.stringify({
+      model: document.getElementById('modelSelect').value,
+      max_tokens: parseInt(document.getElementById('maxTokensInput').value),
+      temperature: parseFloat(document.getElementById('tempInput').value),
+      system_prompt_extra: document.getElementById('extraPromptInput').value
+    })
+  });
+  if (res.ok) showToast('تنظیمات AI ذخیره شد', 'success');
+  else showToast('خطا در ذخیره', 'error');
+  loadSettings();
+}
+
+async function saveChatConfig() {
+  const res = await fetch('/api/admin/settings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+    body: JSON.stringify({
+      site_title: document.getElementById('siteTitleInput').value,
+      welcome_message: document.getElementById('welcomeInput').value
+    })
+  });
+  if (res.ok) showToast('تنظیمات چت ذخیره شد', 'success');
+  else showToast('خطا در ذخیره', 'error');
+}
+
+async function changePassword() {
+  const current = document.getElementById('currentPass').value;
+  const newp = document.getElementById('newPass').value;
+  const confirm = document.getElementById('confirmPass').value;
+  if (newp !== confirm) { showToast('رمز عبور جدید و تکرار آن یکسان نیستند', 'error'); return; }
+  if (newp.length < 6) { showToast('رمز عبور باید حداقل ۶ کاراکتر باشد', 'error'); return; }
+  const res = await fetch('/api/admin/change-password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+    body: JSON.stringify({ current_password: current, new_password: newp })
+  });
+  const data = await res.json();
+  if (data.success) {
+    showToast('رمز عبور با موفقیت تغییر کرد', 'success');
+    document.getElementById('currentPass').value = '';
+    document.getElementById('newPass').value = '';
+    document.getElementById('confirmPass').value = '';
+  } else {
+    showToast(data.error || 'خطا در تغییر رمز عبور', 'error');
+  }
+}
+
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = type === 'success' ? '✅ ' + msg : '❌ ' + msg;
+  t.className = 'toast ' + type + ' show';
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// Auto login if token exists
+if (token) {
+  fetch('/api/admin/settings', { headers: { 'Authorization': 'Bearer ' + token } })
+    .then(r => {
+      if (r.ok) {
+        document.getElementById('loginScreen').style.display = 'none';
+        document.getElementById('adminPanel').style.display = 'block';
+        loadSettings();
+      } else {
+        sessionStorage.removeItem('aryan_admin_token');
+        token = null;
+      }
+    });
+}
+</script>
+</body>
+</html>

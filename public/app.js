@@ -1,465 +1,540 @@
-// ─── State ────────────────────────────────────────────────
-let conversationId = null;
-let isStreaming = false;
-let activeModuleId = null;   // ID ماژول انتخاب شده
-let activeModuleName = '';
-let siteConfig = {};
+/* ═══════════════════════════════════════════
+   ARYAN Enterprise Chat — app.js
+   ═══════════════════════════════════════════ */
 
-// ─── DOM refs ─────────────────────────────────────────────
-const messagesContainer = document.getElementById('messagesContainer');
-const messagesList = document.getElementById('messagesList');
-const welcomeScreen = document.getElementById('welcomeScreen');
-const messageInput = document.getElementById('messageInput');
-const sendBtn = document.getElementById('sendBtn');
-const newChatBtn = document.getElementById('newChatBtn');
-const menuToggle = document.getElementById('menuToggle');
-const sidebar = document.getElementById('sidebar');
-const moduleNav = document.getElementById('moduleNav');
-const moduleCardsGrid = document.getElementById('moduleCardsGrid');
-const headerModuleIcon = document.getElementById('headerModuleIcon');
-const headerModuleName = document.getElementById('headerModuleName');
-const headerModuleDesc = document.getElementById('headerModuleDesc');
-const statusDot = document.getElementById('statusDot');
-const statusText = document.getElementById('statusText');
-const activeModuleHint = document.getElementById('activeModuleHint');
-const welcomeSubtitle = document.getElementById('welcomeSubtitle');
+// ── State ──────────────────────────────────
+let conversationId  = null;
+let isStreaming      = false;
+let activeModule     = null;   // { id, icon, name, color }
+let sidebarOpen      = true;
+let config           = {};
 
-// ─── Init ─────────────────────────────────────────────────
-(async function init() {
+// ── DOM ────────────────────────────────────
+const $ = id => document.getElementById(id);
+const sidebar     = $('sidebar');
+const overlay     = $('overlay');
+const menuBtn     = $('menuBtn');
+const newChatBtn  = $('newChatBtn');
+const messages    = $('messages');
+const welcome     = $('welcome');
+const msgList     = $('msgList');
+const chatInput   = $('chat-input');
+const sendBtn     = $('sendBtn');
+const sidebarNav  = $('sidebarNav');
+const moduleGrid  = $('moduleGrid');
+const welcomeSub  = $('welcomeSub');
+const tbIcon      = $('tbIcon');
+const tbName      = $('tbName');
+const tbDesc      = $('tbDesc');
+const statusPill  = $('statusPill');
+const statusLabel = $('statusLabel');
+const activeChip  = $('activeChip');
+const apiWarn     = $('apiWarn');
+
+// ── Module Definitions ─────────────────────
+const COMPANY_CHILD_IDS = ['dcc','engineering','crm','project','legal'];
+
+const MODULE_META = {
+  home:          { icon:'🏠', desc:'راهنمایی کلی پلتفرم',               color:'#c9a227' },
+  store:         { icon:'🛒', desc:'استعلام، فاکتور، قیمت لحظه‌ای',     color:'#f97316' },
+  customer_club: { icon:'⭐', desc:'VIP، طلایی، نقره‌ای — هر فصل',      color:'#eab308' },
+  marketer_club: { icon:'🎯', desc:'کمیسیون ۳۰٪، رتبه فروش',           color:'#06b6d4' },
+  exchange:      { icon:'📈', desc:'بازار ARYAN + بین‌الملل + آموزش',   color:'#6366f1' },
+  crypto:        { icon:'💎', desc:'توکنومیکس، فاز قیمتی، Burn',        color:'#f59e0b' },
+  social:        { icon:'📱', desc:'اینستاگرام + واتس‌اپ + تلگرام',     color:'#ec4899' },
+  forum:         { icon:'💬', desc:'اتاق‌های ۲۰۰ نفره، AI Moderation',  color:'#14b8a6' },
+  news:          { icon:'📰', desc:'اخبار پلتفرم و بازارها',            color:'#64748b' },
+  dcc:           { icon:'📄', desc:'نامه، صورتجلسه، مکاتبات رسمی',      color:'#3b82f6' },
+  engineering:   { icon:'🏗', desc:'طراحی ساختمان، سایت، قطعات',        color:'#f59e0b' },
+  crm:           { icon:'💼', desc:'مدیریت فروش و مشتریان',             color:'#10b981' },
+  project:       { icon:'📊', desc:'MSP، P6، صورت‌وضعیت، گزارش',       color:'#8b5cf6' },
+  legal:         { icon:'⚖️', desc:'قرارداد، شکواییه، مشاوره',         color:'#ef4444' },
+};
+
+const MODULE_WELCOME = {
+  home:   'سلام! من دستیار اصلی پلتفرم ARYAN هستم.\n\nبه کدام بخش راهنمایی نیاز دارید؟',
+  dcc:    'سلام! من دستیار سیستم اداری **DCC** هستم.\n\nچه سندی آماده کنیم؟\n• نامه رسمی (درون‌سازمانی / برون‌سازمانی)\n• صورتجلسه\n• گزارش\n• مکاتبات ورودی\n\nنوع سند را بگویید تا شروع کنیم ↓',
+  engineering: 'سلام! خدمات مهندسی ARYAN:\n\n**۱. طراحی ساختمان** — معماری + سازه (ETABS، استاندارد 2800)\n**۲. طراحی سایت** — وب‌سایت اختصاصی\n**۳. طراحی قطعات** — صنعتی\n\nکدام خدمت نیاز دارید؟',
+  crm:    'سلام! من دستیار **CRM بازرگانی** هستم.\n\nخدمات:\n• تحلیل بازار\n• مدیریت مشتریان\n• ثبت شرکت در پلتفرم (۳ ماه رایگان)\n• پیش‌بینی فروش',
+  project: 'سلام! خدمات فنی پروژه:\n\n• **برنامه زمانبندی** (MSP / Primavera P6)\n• **متره و برآورد** از نقشه\n• **صورت‌وضعیت ماهانه**\n• **گزارش پیشرفت** (EV Analysis)',
+  legal:  'سلام! خدمات حقوقی ARYAN:\n\n• قرارداد (کار / خرید / مشارکت / پیمانکاری)\n• شکواییه و دادخواست\n• فسخ قرارداد\n• مشاوره حقوقی\n\nچه سندی آماده کنیم؟',
+  store:  'سلام! من دستیار **فروشگاه ARYAN** هستم.\n\nخدمات:\n• **قیمت ثابت** — کالاهای مصرفی\n• **استعلام قیمت (RFQ)** — اقلام صنعتی/ساختمانی\n• **قیمت لحظه‌ای** — آهن‌آلات (آهن اصفهان)\n• **محاسبه فاکتور** — نقدی / ARYAN / ترکیبی\n\nچه کالایی نیاز دارید؟',
+  customer_club: 'سلام! باشگاه مشتریان ARYAN\n\n⏰ **هفته آخر هر فصل شمسی** — ۷ روز\n\n🥇 VIP | 🥈 طلایی | 🥉 نقره‌ای\n\nکد مشتری خود را وارد کنید تا وضعیت شما را بررسی کنیم:',
+  marketer_club: 'سلام! باشگاه بازاریابان\n\n💰 **کمیسیون ۳۰٪** از کارمزد هر فروش (پرداخت آنی)\n⛔ کد تخفیف بازاریاب برای خودش **غیرفعال** است\n\nکد بازاریاب خود را وارد کنید:',
+  exchange: 'سلام! صرافی سه‌باکسی ARYAN:\n\n💎 **باکس ARYAN** — ARYAN/USDT و سایر جفت‌ارزها\n🌍 **باکس بین‌المللی** — Binance + TradingView (رمزارز، طلا، نفت)\n📚 **باکس آموزشی** — تحلیل AI\n\nچه سوالی دارید؟',
+  crypto: '💎 **ARYAN CRYPTO**\n\n• عرضه کل: **۱۰۰ هزار تریلیون** واحد (ثابت)\n• قیمت ورودی: **$0.000001**\n• هدف فاز ۱: **$1** | هدف فاز ۲: **$10**\n• پشتوانه: حجم معاملات فیزیکی اکوسیستم\n\nچه سوالی درباره توکن ARYAN دارید؟',
+  social: 'شبکه اجتماعی ARYAN:\n\n📸 فید (مثل اینستاگرام)\n💬 پیام‌رسان (مثل واتس‌اپ + تلگرام)\n👥 گروه تا ۳۰۰ نفر | کانال\n\n🎁 پاداش ARYAN به ازای هر فالور واقعی',
+  forum:  'تالار گفتگوی ARYAN:\n\n🌍 لابی عمومی (∞ نفر)\n🏢 اتاق ARYAN (۲۰۰ نفر)\n🪙 اتاق ارز دیجیتال (۲۰۰ نفر)\n💱 اتاق صرافی (۲۰۰ نفر)\n\n⚖️ سیستم جریمه ۳ مرحله‌ای AI',
+  news:   'اخبار پلتفرم، بازارهای مالی و رمزارزها را بپرسید.',
+};
+
+// ── Init ────────────────────────────────────
+(async () => {
+  detectSidebarState();
   try {
     const res = await fetch('/api/config');
-    siteConfig = await res.json();
+    config = await res.json();
 
-    document.title = siteConfig.site_title || 'دستیار هوشمند ARYAN';
-    if (welcomeSubtitle && siteConfig.welcome_message) {
-      welcomeSubtitle.innerHTML = siteConfig.welcome_message.replace(/\n/g, '<br>');
+    document.title = config.site_title || 'دستیار هوشمند ARYAN';
+    if (welcomeSub && config.welcome_message) {
+      welcomeSub.innerHTML = config.welcome_message.replace(/\n/g,'<br>');
     }
 
-    if (siteConfig.has_api_key) {
-      statusDot.className = 'status-dot online';
-      statusText.textContent = 'متصل';
+    if (config.has_api_key) {
+      setStatus('online', 'آماده');
     } else {
-      statusDot.className = 'status-dot error';
-      statusText.textContent = 'API تنظیم نشده';
-      showNoApiBanner();
+      setStatus('offline', 'API تنظیم نشده');
+      apiWarn.classList.remove('hidden');
     }
 
-    buildSidebar(siteConfig.modules || []);
-    buildModuleCards(siteConfig.modules || []);
-  } catch (e) {
-    statusText.textContent = 'خطا در اتصال';
+    buildNav(config.modules || []);
+    buildGrid(config.modules || []);
+  } catch {
+    setStatus('offline', 'خطا در اتصال');
   }
 })();
 
-// ─── Sidebar builder ──────────────────────────────────────
-const MODULE_GROUPS = {
-  company: {
-    label: 'خدمات شرکت‌ها',
-    icon: '🏢',
-    color: '#10b981',
-    children: ['dcc','engineering','crm','project','legal']
+function detectSidebarState() {
+  if (window.innerWidth <= 700) {
+    sidebar.classList.add('hidden');
+    sidebarOpen = false;
   }
-};
+}
 
-const PARENT_IDS = ['dcc','engineering','crm','project','legal'];
+// ── Status ──────────────────────────────────
+function setStatus(type, label) {
+  statusPill.className = 'status-pill ' + type;
+  statusLabel.textContent = label;
+}
 
-function buildSidebar(modules) {
+// ── Sidebar Build ────────────────────────────
+function buildNav(modules) {
   const map = {};
   modules.forEach(m => map[m.id] = m);
 
-  moduleNav.innerHTML = '';
+  sidebarNav.innerHTML = '';
 
-  // ماژول‌های مستقل
-  const standalone = modules.filter(m => !PARENT_IDS.includes(m.id) && m.enabled !== false);
-  standalone.forEach(mod => {
-    const el = buildModuleItem(mod);
-    moduleNav.appendChild(el);
-  });
+  // Standalone modules
+  modules
+    .filter(m => !COMPANY_CHILD_IDS.includes(m.id) && m.enabled !== false)
+    .forEach(mod => sidebarNav.appendChild(makeNavItem(mod)));
 
-  // گروه خدمات شرکت‌ها
-  const companyChildren = ['dcc','engineering','crm','project','legal']
-    .map(id => map[id]).filter(Boolean).filter(m => m.enabled !== false);
+  // Company group
+  const children = COMPANY_CHILD_IDS
+    .map(id => map[id]).filter(m => m && m.enabled !== false);
 
-  if (companyChildren.length > 0) {
+  if (children.length) {
     const group = document.createElement('div');
-    group.className = 'module-group';
+    group.className = 'nav-group';
 
-    const header = document.createElement('div');
-    header.className = 'module-group-header';
-    header.innerHTML = `
-      <span class="mod-icon">🏢</span>
-      <span class="mod-name">خدمات شرکت‌ها</span>
-      <span class="mod-arrow" id="companyArrow">▶</span>
-    `;
-    group.appendChild(header);
+    const trigger = document.createElement('div');
+    trigger.className = 'nav-group-trigger';
+    trigger.dataset.groupId = 'company';
+    trigger.innerHTML = `
+      <span class="nav-icon">🏢</span>
+      <span class="nav-name">خدمات شرکت‌ها</span>
+      <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+        <polyline points="9 18 15 12 9 6"/>
+      </svg>`;
 
-    const subList = document.createElement('div');
-    subList.className = 'module-sub-list';
-    subList.id = 'company-sub';
+    const kidList = document.createElement('div');
+    kidList.className = 'nav-children';
+    kidList.id = 'nav-company';
 
-    companyChildren.forEach(mod => {
-      const sub = document.createElement('div');
-      sub.className = 'module-sub-item';
-      sub.dataset.moduleId = mod.id;
-      sub.innerHTML = `<span>${mod.icon}</span><span>${mod.name}</span>`;
-      sub.addEventListener('click', () => activateModule(mod));
-      subList.appendChild(sub);
+    children.forEach(m => {
+      const item = makeNavItem(m);
+      kidList.appendChild(item);
     });
 
-    group.appendChild(subList);
+    group.appendChild(trigger);
+    group.appendChild(kidList);
+    sidebarNav.appendChild(group);
 
-    let subOpen = false;
-    header.addEventListener('click', () => {
-      subOpen = !subOpen;
-      subList.classList.toggle('open', subOpen);
-      document.getElementById('companyArrow').classList.toggle('open', subOpen);
-      header.classList.toggle('active', subOpen);
+    trigger.addEventListener('click', () => {
+      const open = kidList.classList.toggle('open');
+      trigger.classList.toggle('open', open);
+      trigger.querySelector('.nav-chevron').classList.toggle('open', open);
     });
-
-    moduleNav.appendChild(group);
   }
 }
 
-function buildModuleItem(mod) {
-  const el = document.createElement('div');
-  el.className = 'module-group-header';
-  el.dataset.moduleId = mod.id;
-  el.innerHTML = `
-    <span class="mod-icon">${mod.icon}</span>
-    <span class="mod-name">${mod.name}</span>
-    <span class="mod-dot" style="background:${mod.color || '#c9a227'}"></span>
-  `;
-  el.addEventListener('click', () => activateModule(mod));
-  return el;
+function makeNavItem(mod) {
+  const meta = MODULE_META[mod.id] || {};
+  const item = document.createElement('div');
+  item.className = 'nav-item';
+  item.dataset.modId = mod.id;
+  item.innerHTML = `
+    <span class="nav-icon">${mod.icon || meta.icon || '●'}</span>
+    <span class="nav-name">${mod.name}</span>
+    <span class="nav-dot" style="background:${mod.color || meta.color || '#c9a227'}"></span>`;
+  item.addEventListener('click', () => activateModule(mod));
+  return item;
 }
 
-function buildModuleCards(modules) {
-  if (!moduleCardsGrid) return;
-  moduleCardsGrid.innerHTML = '';
+// ── Grid Build ──────────────────────────────
+function buildGrid(modules) {
+  moduleGrid.innerHTML = '';
 
-  // کارت‌های اصلی (بدون زیرماژول‌ها)
-  const show = modules.filter(m => !PARENT_IDS.includes(m.id) && m.enabled !== false).slice(0, 8);
-  show.forEach(mod => {
-    const btn = document.createElement('button');
-    btn.className = 'module-card-btn';
-    btn.innerHTML = `<span class="module-card-icon">${mod.icon}</span><span>${mod.name}</span>`;
-    btn.style.borderColor = 'transparent';
-    btn.addEventListener('mouseenter', () => btn.style.borderColor = mod.color || '#c9a227');
-    btn.addEventListener('mouseleave', () => btn.style.borderColor = 'transparent');
-    btn.addEventListener('click', () => activateModule(mod));
-    moduleCardsGrid.appendChild(btn);
+  const standalone = modules
+    .filter(m => !COMPANY_CHILD_IDS.includes(m.id) && m.enabled !== false)
+    .slice(0, 8);
+
+  standalone.forEach(mod => {
+    const meta = MODULE_META[mod.id] || {};
+    const tile = document.createElement('button');
+    tile.className = 'module-tile';
+    tile.style.setProperty('--tile-color', mod.color || meta.color || '#c9a227');
+    tile.innerHTML = `
+      <span class="tile-icon">${mod.icon || meta.icon}</span>
+      <span class="tile-name">${mod.name}</span>`;
+    tile.addEventListener('click', () => activateModule(mod));
+    moduleGrid.appendChild(tile);
   });
 
-  // کارت گروه خدمات
-  const companyBtn = document.createElement('button');
-  companyBtn.className = 'module-card-btn';
-  companyBtn.innerHTML = `<span class="module-card-icon">🏢</span><span>خدمات شرکت‌ها</span>`;
-  companyBtn.addEventListener('click', () => {
-    // باز کردن زیرماژول‌ها در سایدبار
-    const sub = document.getElementById('company-sub');
-    const arrow = document.getElementById('companyArrow');
-    if (sub) {
-      sub.classList.add('open');
-      if (arrow) { arrow.classList.add('open'); }
+  // Company tile
+  const compTile = document.createElement('button');
+  compTile.className = 'module-tile company-tile';
+  compTile.style.setProperty('--tile-color', '#10b981');
+  compTile.innerHTML = `
+    <span class="tile-icon">🏢</span>
+    <div>
+      <div class="tile-name">خدمات شرکت‌ها</div>
+      <div class="tile-sub">DCC · مهندسی · CRM · پروژه · حقوقی</div>
+    </div>`;
+  compTile.addEventListener('click', () => {
+    const kidList = $('nav-company');
+    const trigger = sidebarNav.querySelector('[data-group-id="company"]');
+    if (kidList) {
+      kidList.classList.add('open');
+      if (trigger) {
+        trigger.classList.add('open');
+        trigger.querySelector('.nav-chevron')?.classList.add('open');
+      }
     }
-    if (window.innerWidth <= 768) sidebar.classList.remove('collapsed');
+    openSidebar();
   });
-  moduleCardsGrid.appendChild(companyBtn);
+  moduleGrid.appendChild(compTile);
 }
 
-// ─── Module Activation ────────────────────────────────────
+// ── Module Activation ────────────────────────
 function activateModule(mod) {
-  activeModuleId = mod.id;
-  activeModuleName = mod.name;
+  const meta = MODULE_META[mod.id] || {};
+  activeModule = { ...mod, ...meta };
 
-  // هدر
-  headerModuleIcon.textContent = mod.icon;
-  headerModuleName.textContent = mod.name;
-  headerModuleDesc.textContent = getModuleDesc(mod.id);
-  activeModuleHint.textContent = mod.name;
+  // Topbar
+  tbIcon.textContent = mod.icon || meta.icon || '●';
+  tbName.textContent = mod.name;
+  tbDesc.textContent = meta.desc || '';
 
-  // سایدبار
-  document.querySelectorAll('.module-group-header, .module-sub-item').forEach(el => el.classList.remove('active'));
-  const activeEl = document.querySelector(`[data-module-id="${mod.id}"]`);
-  if (activeEl) activeEl.classList.add('active');
+  // Active chip
+  activeChip.innerHTML = `<span class="active-mod-chip">${mod.icon || meta.icon} ${mod.name}</span>`;
 
-  // ریست گفتگو
+  // Nav highlight
+  document.querySelectorAll('.nav-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.modId === mod.id);
+  });
+
+  // Reset chat
   conversationId = null;
-  messagesList.innerHTML = '';
-  welcomeScreen.style.display = 'none';
+  msgList.innerHTML = '';
+  welcome.style.display = 'none';
 
-  // پیام خوش‌آمد ماژول
-  showModuleWelcome(mod);
+  // Module welcome
+  const wText = MODULE_WELCOME[mod.id];
+  if (wText) appendAssistant(wText);
 
-  // بستن سایدبار موبایل
-  if (window.innerWidth <= 768) sidebar.classList.add('collapsed');
+  // Close sidebar on mobile
+  if (window.innerWidth <= 700) closeSidebar();
 
-  messageInput.focus();
+  chatInput.focus();
 }
 
-function getModuleDesc(id) {
-  const descs = {
-    home: 'راهنمایی کلی پلتفرم',
-    dcc: 'تهیه نامه، صورتجلسه، گزارش',
-    engineering: 'طراحی ساختمان، سایت، قطعات',
-    crm: 'مدیریت فروش و مشتریان',
-    project: 'برنامه‌ریزی، صورت‌وضعیت، گزارش',
-    legal: 'قرارداد، شکواییه، دادخواست',
-    store: 'جستجو و استعلام قیمت کالا',
-    customer_club: 'بررسی سطح و مزایای باشگاه',
-    marketer_club: 'محاسبه کمیسیون و سطح فروش',
-    exchange: 'اطلاعات بازار و ترید',
-    crypto: 'اطلاعات رمز ارز ARYAN',
-    social: 'راهنمای شبکه اجتماعی',
-    forum: 'راهنمای تالار گفتگو',
-    news: 'اخبار پلتفرم و بازار',
-  };
-  return descs[id] || 'دستیار هوشمند';
+// ── Sidebar Toggle ──────────────────────────
+function openSidebar() {
+  sidebar.classList.remove('hidden');
+  sidebar.classList.add('visible');
+  overlay.classList.add('show');
+  sidebarOpen = true;
 }
 
-const MODULE_WELCOMES = {
-  dcc: 'سلام! من دستیار سیستم اداری DCC هستم.\n\nمی‌توانم کمک کنم:\n• **نامه** رسمی (درون‌سازمانی / برون‌سازمانی) تهیه کنید\n• **صورتجلسه** بنویسید\n• **گزارش** آماده کنید\n• **مکاتبات ورودی** را ثبت و ارجاع دهید\n\nچه نوع سندی نیاز دارید؟',
-  engineering: 'سلام! من دستیار مهندسی ARYAN هستم.\n\nخدمات موجود:\n• **طراحی ساختمان** (معماری + سازه)\n• **طراحی سایت** (وب‌سایت اختصاصی)\n• **طراحی قطعات** صنعتی\n\nکدام خدمت نیاز دارید؟',
-  project: 'سلام! من دستیار خدمات فنی پروژه هستم.\n\nخدمات:\n• **برنامه زمانبندی** (MSP / Primavera P6)\n• **متره و برآورد** از نقشه\n• **اسناد مناقصه**\n• **صورت‌وضعیت ماهانه**\n• **گزارشات پیشرفت**\n\nچه خدمتی نیاز دارید؟',
-  crm: 'سلام! من دستیار بازرگانی CRM هستم.\n\nمی‌توانم کمک کنم:\n• **تحلیل بازار** و نقاط فروش\n• **مدیریت مشتریان** و سوابق\n• **ثبت شرکت** در پلتفرم\n• **پیش‌بینی فروش**\n\nچه موضوعی را بررسی کنیم؟',
-  legal: 'سلام! من دستیار حقوقی ARYAN هستم.\n\nخدمات:\n• **تهیه قرارداد** (کار، خرید، مشارکت، پیمانکاری)\n• **شکواییه** و دادخواست\n• **فسخ قرارداد**\n• **مشاوره حقوقی**\n\nچه سندی نیاز دارید؟',
-  store: 'سلام! من دستیار فروشگاه ARYAN هستم.\n\nمی‌توانم کمک کنم:\n• **جستجوی کالا** و بررسی موجودی\n• **استعلام قیمت** برای کالاهای صنعتی (RFQ)\n• **قیمت لحظه‌ای** آهن‌آلات\n• **محاسبه فاکتور** (نقدی / ARYAN / ترکیبی)\n\nچه کالایی نیاز دارید؟',
-  customer_club: 'سلام! من دستیار باشگاه مشتریان ARYAN هستم.\n\nباشگاه مشتریان در **هفته آخر هر فصل** برگزار می‌شود.\n\nسطح‌بندی: 🥇 VIP | 🥈 طلایی | 🥉 نقره‌ای\n\nکد مشتری خود را وارد کنید تا وضعیت و مزایای شما را بررسی کنیم.',
-  marketer_club: 'سلام! من دستیار باشگاه بازاریابان هستم.\n\nمی‌توانم کمک کنم:\n• **محاسبه کمیسیون** از هر فروش\n• **مشاهده سطح** بازاریابی\n• **تجزیه‌وتحلیل عملکرد** فروش\n\nکد بازاریاب خود را وارد کنید.',
-  exchange: 'سلام! من دستیار صرافی ARYAN هستم.\n\nصرافی ۳ باکس دارد:\n💎 **باکس ARYAN**: معاملات رمز ارز ARYAN\n🌍 **باکس بین‌المللی**: رمزارز، طلا، نفت (Binance/TradingView)\n📚 **باکس آموزشی**: تحلیل هوشمند AI\n\nچه اطلاعاتی نیاز دارید؟',
-  crypto: 'سلام! من متخصص رمز ارز ARYAN هستم.\n\n💎 **ARYAN CRYPTO** با عرضه ۱۰۰ هزار تریلیون واحد\n🎯 قیمت ورودی: $0.000001\n🎯 هدف فاز ۱: $1\n🎯 هدف فاز ۲: $10\n\nچه سوالی درباره توکن ARYAN دارید؟',
-  social: 'سلام! من دستیار شبکه اجتماعی ARYAN هستم.\n\nشبکه اجتماعی = اینستاگرام + واتس‌اپ + تلگرام\n\nچه کمکی می‌توانم بکنم؟',
-  forum: 'سلام! من دستیار تالار گفتگوی ARYAN هستم.\n\nتالارهای فعال:\n🌍 لابی عمومی (∞ نفر)\n🏢 اتاق ARYAN (۲۰۰ نفر)\n🪙 اتاق ارز دیجیتال (۲۰۰ نفر)\n\nچه کمکی نیاز دارید؟',
-  news: 'سلام! من دستیار اخبار ARYAN هستم.\n\nآخرین اخبار پلتفرم، بازارهای مالی و رمزارزها را بپرسید.',
-};
-
-function showModuleWelcome(mod) {
-  const text = MODULE_WELCOMES[mod.id];
-  if (!text) return;
-
-  const row = document.createElement('div');
-  row.className = 'message-row assistant';
-  row.innerHTML = `<div class="message-bubble">${renderMarkdown(text)}</div>`;
-  messagesList.appendChild(row);
-  scrollToBottom();
+function closeSidebar() {
+  sidebar.classList.add('hidden');
+  sidebar.classList.remove('visible');
+  overlay.classList.remove('show');
+  sidebarOpen = false;
 }
 
-// ─── No API Banner ────────────────────────────────────────
-function showNoApiBanner() {
-  const existing = document.querySelector('.no-api-banner');
-  if (existing) return;
-  const banner = document.createElement('div');
-  banner.className = 'no-api-banner';
-  banner.innerHTML = '⚠️ کلید OpenAI API تنظیم نشده است. برای فعال‌سازی دستیار هوشمند به <a href="/admin" target="_blank">پنل مدیریت</a> بروید.';
-  document.querySelector('.input-area').insertBefore(banner, document.querySelector('.input-wrapper'));
-}
-
-// ─── UI Events ────────────────────────────────────────────
-messageInput.addEventListener('input', () => {
-  messageInput.style.height = 'auto';
-  messageInput.style.height = Math.min(messageInput.scrollHeight, 160) + 'px';
-  sendBtn.disabled = messageInput.value.trim() === '' || isStreaming;
+menuBtn.addEventListener('click', () => {
+  if (window.innerWidth <= 700) {
+    sidebarOpen ? closeSidebar() : openSidebar();
+  } else {
+    // Desktop: toggle width via class
+    sidebar.classList.toggle('hidden');
+    sidebarOpen = !sidebarOpen;
+  }
 });
 
-messageInput.addEventListener('keydown', (e) => {
+overlay.addEventListener('click', closeSidebar);
+newChatBtn.addEventListener('click', resetChat);
+
+// ── Chat Reset ──────────────────────────────
+function resetChat() {
+  conversationId = null;
+  activeModule   = null;
+  msgList.innerHTML = '';
+  welcome.style.display = 'flex';
+  chatInput.value = '';
+  autoResize();
+  sendBtn.disabled = true;
+  tbIcon.textContent = '🤖';
+  tbName.textContent = 'دستیار هوشمند ARYAN';
+  tbDesc.textContent = 'یک ماژول را انتخاب کنید';
+  activeChip.textContent = 'ماژول انتخاب نشده';
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  if (window.innerWidth <= 700) closeSidebar();
+}
+
+// ── Input ───────────────────────────────────
+chatInput.addEventListener('input', autoResize);
+chatInput.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
-    if (!sendBtn.disabled) sendMessage();
+    if (!sendBtn.disabled) send();
   }
 });
 
-sendBtn.addEventListener('click', sendMessage);
-newChatBtn.addEventListener('click', startNewChat);
+sendBtn.addEventListener('click', send);
 
-menuToggle.addEventListener('click', () => sidebar.classList.toggle('collapsed'));
-
-document.addEventListener('click', (e) => {
-  if (window.innerWidth <= 768 &&
-      !sidebar.contains(e.target) &&
-      !menuToggle.contains(e.target) &&
-      !sidebar.classList.contains('collapsed')) {
-    sidebar.classList.add('collapsed');
-  }
-});
-
-function startNewChat() {
-  conversationId = null;
-  activeModuleId = null;
-  activeModuleName = '';
-  messagesList.innerHTML = '';
-  welcomeScreen.style.display = 'flex';
-  messageInput.value = '';
-  messageInput.style.height = 'auto';
-  sendBtn.disabled = true;
-  headerModuleIcon.textContent = '🤖';
-  headerModuleName.textContent = 'دستیار هوشمند ARYAN';
-  headerModuleDesc.textContent = 'ماژول را از منوی کناری انتخاب کنید';
-  activeModuleHint.textContent = 'ماژول انتخاب نشده';
-  document.querySelectorAll('.module-group-header, .module-sub-item').forEach(el => el.classList.remove('active'));
-  if (window.innerWidth <= 768) sidebar.classList.add('collapsed');
+function autoResize() {
+  chatInput.style.height = 'auto';
+  chatInput.style.height = Math.min(chatInput.scrollHeight, 180) + 'px';
+  sendBtn.disabled = chatInput.value.trim() === '' || isStreaming;
 }
 
-// ─── Chat ─────────────────────────────────────────────────
+// ── Messages ────────────────────────────────
 function hideWelcome() {
-  if (welcomeScreen && welcomeScreen.style.display !== 'none') {
-    welcomeScreen.style.display = 'none';
-  }
+  if (welcome.style.display !== 'none') welcome.style.display = 'none';
 }
 
-function appendUserMessage(text) {
+function appendUser(text) {
   hideWelcome();
   const row = document.createElement('div');
-  row.className = 'message-row user';
-  row.innerHTML = `<div class="message-bubble">${escapeHtml(text).replace(/\n/g, '<br>')}</div>`;
-  messagesList.appendChild(row);
-  scrollToBottom();
+  row.className = 'msg-row user';
+  const now = new Date().toLocaleTimeString('fa-IR', { hour:'2-digit', minute:'2-digit' });
+  row.innerHTML = `
+    <div class="msg-avatar">👤</div>
+    <div class="msg-body">
+      <div class="msg-bubble">${esc(text).replace(/\n/g,'<br>')}</div>
+      <div class="msg-time">${now}</div>
+    </div>`;
+  msgList.appendChild(row);
+  scrollBottom();
 }
 
-function createAIBubble() {
+function appendAssistant(md) {
   hideWelcome();
   const row = document.createElement('div');
-  row.className = 'message-row assistant';
-  const bubble = document.createElement('div');
-  bubble.className = 'message-bubble';
-  bubble.innerHTML = `<div class="typing-dots"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;
-  row.appendChild(bubble);
-  messagesList.appendChild(row);
-  scrollToBottom();
-  return bubble;
+  row.className = 'msg-row assistant';
+  const now = new Date().toLocaleTimeString('fa-IR', { hour:'2-digit', minute:'2-digit' });
+  row.innerHTML = `
+    <div class="msg-avatar">A</div>
+    <div class="msg-body">
+      <div class="msg-bubble">${renderMd(md)}</div>
+      <div class="msg-time">${now}</div>
+    </div>`;
+  msgList.appendChild(row);
+  scrollBottom();
+  return row.querySelector('.msg-bubble');
 }
 
-async function sendMessage() {
-  const text = messageInput.value.trim();
+function createStreamBubble() {
+  hideWelcome();
+  const row = document.createElement('div');
+  row.className = 'msg-row assistant';
+  row.innerHTML = `
+    <div class="msg-avatar">A</div>
+    <div class="msg-body">
+      <div class="msg-bubble">
+        <div class="typing-anim">
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+        </div>
+      </div>
+    </div>`;
+  msgList.appendChild(row);
+  scrollBottom();
+  return row.querySelector('.msg-bubble');
+}
+
+// ── Send ────────────────────────────────────
+async function send() {
+  const text = chatInput.value.trim();
   if (!text || isStreaming) return;
 
   isStreaming = true;
   sendBtn.disabled = true;
-  messageInput.value = '';
-  messageInput.style.height = 'auto';
+  chatInput.value = '';
+  autoResize();
 
-  appendUserMessage(text);
-  const aiBubble = createAIBubble();
+  appendUser(text);
+  const bubble = createStreamBubble();
 
-  let fullText = '';
+  let full = '';
+  let firstChunk = true;
 
   try {
-    const response = await fetch('/api/chat', {
+    const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         message: text,
         conversationId,
-        moduleId: activeModuleId
-      }),
+        moduleId: activeModule?.id || null
+      })
     });
 
-    if (!response.ok) throw new Error('Network error');
+    if (!res.ok) throw new Error('http ' + res.status);
 
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
-    let firstChunk = true;
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
 
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
 
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split('\n');
-      buffer = lines.pop() || '';
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop() || '';
 
       for (const line of lines) {
         if (!line.startsWith('data: ')) continue;
         try {
-          const data = JSON.parse(line.slice(6));
+          const d = JSON.parse(line.slice(6));
 
-          if (data.error) {
-            aiBubble.className = 'message-bubble error';
-            aiBubble.innerHTML = data.error;
+          if (d.error) {
+            bubble.className = 'msg-bubble is-error';
+            bubble.innerHTML = d.error;
             break;
           }
 
-          if (data.conversationId) conversationId = data.conversationId;
+          if (d.conversationId) conversationId = d.conversationId;
 
-          if (data.content) {
-            if (firstChunk) { aiBubble.innerHTML = ''; firstChunk = false; }
-            fullText += data.content;
-            aiBubble.innerHTML = renderMarkdown(fullText);
-            scrollToBottom();
+          if (d.content) {
+            if (firstChunk) { bubble.innerHTML = ''; firstChunk = false; }
+            full += d.content;
+            bubble.innerHTML = renderMd(full);
+            bubble.classList.add('streaming-cursor');
+            scrollBottom();
           }
 
-          if (data.done) break;
+          if (d.done) {
+            bubble.classList.remove('streaming-cursor');
+            break;
+          }
         } catch {}
       }
     }
   } catch {
-    aiBubble.className = 'message-bubble error';
-    aiBubble.innerHTML = '❌ خطا در ارتباط. لطفاً دوباره تلاش کنید.';
+    bubble.className = 'msg-bubble is-error';
+    bubble.innerHTML = '❌ خطا در ارتباط. لطفاً دوباره تلاش کنید.';
   } finally {
+    bubble.classList.remove('streaming-cursor');
     isStreaming = false;
-    sendBtn.disabled = messageInput.value.trim() === '';
-    scrollToBottom();
+    sendBtn.disabled = chatInput.value.trim() === '';
+    scrollBottom();
   }
 }
 
-// ─── Markdown renderer ────────────────────────────────────
-function renderMarkdown(text) {
-  let html = escapeHtml(text);
+// ── Markdown ────────────────────────────────
+function renderMd(raw) {
+  let t = esc(raw);
 
-  // Code blocks
-  html = html.replace(/```[\w]*\n?([\s\S]*?)```/g, (_, c) => `<pre><code>${c.trim()}</code></pre>`);
-  html = html.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  // Fenced code blocks
+  t = t.replace(/```(\w*)\n?([\s\S]*?)```/g, (_, lang, code) =>
+    `<pre><code class="lang-${lang}">${code.trim()}</code></pre>`);
+
+  // Inline code
+  t = t.replace(/`([^`\n]+)`/g, '<code>$1</code>');
 
   // Headers
-  html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
-  html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
-  html = html.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+  t = t.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+  t = t.replace(/^## (.+)$/gm,  '<h2>$1</h2>');
+  t = t.replace(/^# (.+)$/gm,   '<h1>$1</h1>');
 
-  // Bold & italic
-  html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-  html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
+  // Bold / em
+  t = t.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  t = t.replace(/\*(.+?)\*/g,     '<em>$1</em>');
 
-  // Tables (simple)
-  html = html.replace(/(\|.+\|\n)+/g, (table) => {
-    const rows = table.trim().split('\n');
-    let out = '<table>';
+  // Horizontal rule
+  t = t.replace(/^---$/gm, '<hr>');
+
+  // Blockquote
+  t = t.replace(/^&gt; (.+)$/gm, '<blockquote>$1</blockquote>');
+
+  // Simple table detection
+  t = t.replace(/((?:\|.+\|\n)+)/g, tbl => {
+    const rows = tbl.trim().split('\n');
+    let html = '<table>';
     rows.forEach((row, i) => {
-      if (row.match(/^\|[-| ]+\|$/)) return;
-      const cells = row.split('|').filter((_, ci) => ci > 0 && ci < row.split('|').length - 1);
+      if (/^\|[-| :]+\|$/.test(row.trim())) return;
+      const cells = row.split('|').slice(1, -1);
       const tag = i === 0 ? 'th' : 'td';
-      out += '<tr>' + cells.map(c => `<${tag}>${c.trim()}</${tag}>`).join('') + '</tr>';
+      html += '<tr>' + cells.map(c => `<${tag}>${c.trim()}</${tag}>`).join('') + '</tr>';
     });
-    return out + '</table>';
+    return html + '</table>';
   });
 
   // Lists
-  html = html.replace(/^• (.+)$/gm, '<li>$1</li>');
-  html = html.replace(/^- (.+)$/gm, '<li>$1</li>');
-  html = html.replace(/^\d+\. (.+)$/gm, '<li>$1</li>');
+  t = t.replace(/^[•\-] (.+)$/gm, '<li>$1</li>');
+  t = t.replace(/^\d+\. (.+)$/gm,  '<li>$1</li>');
 
-  // Blockquote
-  html = html.replace(/^&gt; (.+)$/gm, '<blockquote>$1</blockquote>');
-
-  // Horizontal rule
-  html = html.replace(/^---$/gm, '<hr style="border-color:var(--border);margin:10px 0">');
-
-  // Paragraphs
-  html = html.split('\n\n').map(p => {
-    p = p.trim();
-    if (!p) return '';
-    if (p.startsWith('<h') || p.startsWith('<pre') || p.startsWith('<table') || p.startsWith('<ul') || p.startsWith('<ol') || p.startsWith('<blockquote') || p.startsWith('<hr')) return p;
-    // wrap list items
-    if (p.includes('<li>')) return '<ul>' + p + '</ul>';
-    return '<p>' + p.replace(/\n/g, '<br>') + '</p>';
+  // Paragraphs (split on double newline)
+  const blocks = t.split(/\n{2,}/);
+  t = blocks.map(b => {
+    b = b.trim();
+    if (!b) return '';
+    if (/^<(h[1-3]|pre|table|ul|ol|blockquote|hr|li)/.test(b)) {
+      if (b.startsWith('<li>')) return `<ul>${b}</ul>`;
+      return b;
+    }
+    // wrap list items that appear inside paragraph blocks
+    if (b.includes('<li>')) return `<ul>${b}</ul>`;
+    return `<p>${b.replace(/\n/g, '<br>')}</p>`;
   }).join('');
 
-  return html;
+  return t;
 }
 
-function escapeHtml(t) {
-  return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function esc(s) {
+  return s
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
 }
 
-function scrollToBottom() {
-  messagesContainer.scrollTo({ top: messagesContainer.scrollHeight, behavior: 'smooth' });
+function scrollBottom() {
+  messages.scrollTo({ top: messages.scrollHeight, behavior: 'smooth' });
 }
+
+// ── Toast ───────────────────────────────────
+function toast(msg, type = 'success') {
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = (type === 'success' ? '✓ ' : '✕ ') + msg;
+  $('toasts').appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// ── Resize ──────────────────────────────────
+window.addEventListener('resize', () => {
+  if (window.innerWidth > 700) {
+    overlay.classList.remove('show');
+    if (sidebarOpen) {
+      sidebar.classList.remove('hidden');
+      sidebar.classList.add('visible');
+    }
+  }
+});

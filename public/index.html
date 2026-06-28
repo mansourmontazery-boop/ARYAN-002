@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>دستیار هوشمند ARYAN</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-container">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo">
+          <div class="logo-icon">A</div>
+          <div class="logo-text">
+            <span class="logo-main">ARYAN</span>
+            <span class="logo-sub">دستیار هوشمند</span>
+          </div>
+        </div>
+      </div>
+      <button class="new-chat-btn" id="newChatBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        گفتگوی جدید
+      </button>
+      <div class="modules-section">
+        <div class="modules-title">ماژول‌های پلتفرم</div>
+        <div class="module-list">
+          <div class="module-item" onclick="askAbout('هسته پلتفرم و صفحه اصلی ARYAN چیست؟')">🏠 هسته و HOME</div>
+          <div class="module-item" onclick="askAbout('ماژول رمز ارز ARYAN را توضیح دهید')">💎 رمز ارز ARYAN</div>
+          <div class="module-item" onclick="askAbout('ماژول فروشگاه ARYAN چگونه کار می‌کند؟')">🛒 فروشگاه</div>
+          <div class="module-item" onclick="askAbout('ماژول صرافی ARYAN را توضیح دهید')">📈 صرافی</div>
+          <div class="module-item" onclick="askAbout('باشگاه مشتریان ARYAN چگونه کار می‌کند؟')">⭐ باشگاه مشتریان</div>
+          <div class="module-item" onclick="askAbout('باشگاه بازاریابان ARYAN را توضیح دهید')">🎯 باشگاه بازاریابان</div>
+          <div class="module-item" onclick="askAbout('ماژول خدمات شرکت‌ها در ARYAN چیست؟')">🏢 خدمات شرکت‌ها</div>
+          <div class="module-item" onclick="askAbout('شبکه اجتماعی ARYAN چه ویژگی‌هایی دارد؟')">📱 شبکه اجتماعی</div>
+          <div class="module-item" onclick="askAbout('تالار گفتگوی ARYAN چگونه کار می‌کند؟')">💬 تالار گفتگو</div>
+          <div class="module-item" onclick="askAbout('معماری فنی کلان پلتفرم ARYAN چیست؟')">⚙️ معماری فنی</div>
+        </div>
+      </div>
+      <div class="sidebar-footer">
+        <div class="site-links">
+          <a href="https://mysaifcity.ir" target="_blank">mysaifcity.ir</a>
+          <a href="https://aryan.com" target="_blank">aryan.com</a>
+        </div>
+      </div>
+    </aside>
+
+    <main class="chat-area">
+      <div class="chat-header">
+        <button class="menu-toggle" id="menuToggle">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+        <div class="header-title">
+          <span>دستیار هوشمند پلتفرم ARYAN</span>
+          <span class="status-dot"></span>
+        </div>
+      </div>
+
+      <div class="messages-container" id="messagesContainer">
+        <div class="welcome-screen" id="welcomeScreen">
+          <div class="welcome-logo">
+            <div class="welcome-logo-icon">A</div>
+          </div>
+          <h1 class="welcome-title">دستیار هوشمند ARYAN</h1>
+          <p class="welcome-subtitle">من با تمام ماژول‌ها و جزئیات پلتفرم اینترپرایز ARYAN آشنا هستم.<br>هر سوالی دارید بپرسید.</p>
+          <div class="suggestion-grid">
+            <button class="suggestion-card" onclick="askAbout('پلتفرم ARYAN چیست و چه ماژول‌هایی دارد؟')">
+              <div class="suggestion-icon">🌐</div>
+              <div>پلتفرم ARYAN چیست؟</div>
+            </button>
+            <button class="suggestion-card" onclick="askAbout('رمز ارز ARYAN را کامل توضیح بده')">
+              <div class="suggestion-icon">💎</div>
+              <div>رمز ارز ARYAN</div>
+            </button>
+            <button class="suggestion-card" onclick="askAbout('سیستم قیمت‌گذاری فروشگاه ARYAN را توضیح بده')">
+              <div class="suggestion-icon">🛒</div>
+              <div>سیستم فروشگاه</div>
+            </button>
+            <button class="suggestion-card" onclick="askAbout('خدمات شرکت‌ها در ARYAN شامل چه مواردی است؟')">
+              <div class="suggestion-icon">🏢</div>
+              <div>خدمات شرکت‌ها</div>
+            </button>
+            <button class="suggestion-card" onclick="askAbout('صرافی ARYAN چه بازارهایی دارد؟')">
+              <div class="suggestion-icon">📈</div>
+              <div>صرافی ARYAN</div>
+            </button>
+            <button class="suggestion-card" onclick="askAbout('شبکه اجتماعی ARYAN چه تفاوتی با اینستاگرام و واتس‌اپ دارد؟')">
+              <div class="suggestion-icon">📱</div>
+              <div>شبکه اجتماعی</div>
+            </button>
+          </div>
+        </div>
+        <div id="messagesList"></div>
+      </div>
+
+      <div class="input-area">
+        <div class="input-wrapper">
+          <textarea 
+            id="messageInput" 
+            placeholder="سوال خود را درباره پلتفرم ARYAN بنویسید..." 
+            rows="1"
+            maxlength="4000"
+          ></textarea>
+          <button class="send-btn" id="sendBtn" disabled>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="22" y1="2" x2="11" y2="13"></line>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+          </button>
+        </div>
+        <div class="input-footer">پلتفرم اینترپرایز ARYAN · mysaifcity.ir · aryan.com</div>
+      </div>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "openai_api_key": "",
+  "admin_password": "aryan1234",
+  "model": "gpt-4o",
+  "system_prompt_extra": "",
+  "max_tokens": 8192,
+  "temperature": 0.7,
+  "site_title": "دستیار هوشمند ARYAN",
+  "welcome_message": "من با تمام ماژول‌ها و جزئیات پلتفرم اینترپرایز ARYAN آشنا هستم.\nهر سوالی دارید بپرسید."
+}

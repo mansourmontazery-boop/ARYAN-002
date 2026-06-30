@@ -4,3 +4,12 @@ expertMode = true
 
 [nix]
 channel = "stable-25_05"
+
+[rules]
+
+[rules.formatter]
+
+[rules.formatter.fileExtensions]
+
+[rules.formatter.fileExtensions.".js"]
+id = "module:nodejs-20/languageServer:typescript-language-server"

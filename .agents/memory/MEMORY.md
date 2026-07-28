@@ -1,0 +1,1 @@
+- [Aryan Enterprise Platform](aryan-platform.md) — FastAPI + React enterprise platform; bcrypt direct (not passlib); Tailwind v4 needs @import not directives; combined start.sh for both servers

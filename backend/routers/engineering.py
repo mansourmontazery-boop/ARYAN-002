@@ -1,6 +1,8 @@
 import base64
 import binascii
+import csv
 import html
+import io
 import json
 import math
 import os
@@ -124,6 +126,67 @@ td{{border:1px solid #cbd5e1;padding:10px}}td:first-child{{font-weight:bold;widt
 </body></html>"""
 
 
+def _make_clash_report(project: dict, has_architecture_plan: bool) -> str:
+    source_note = (
+        "نقشه معماری دریافت شده است، اما برای بررسی هندسی باید به مدل سه‌بعدی native یا IFC تبدیل شود."
+        if has_architecture_plan
+        else "برای اجرای بررسی هندسی، دریافت مدل سه‌بعدی معماری یا IFC ضروری است."
+    )
+    checks = [
+        ("معماری ↔ سازه", "هم‌پوشانی بازشوها، دیوارها و اعضای سازه‌ای"),
+        ("سازه ↔ مکانیک", "عبور کانال‌ها و رایزرها از تیر، ستون و سقف"),
+        ("برق ↔ مکانیک", "فضای مشترک رایزرها و مسیرهای خدماتی"),
+        ("تجهیزات ↔ معماری", "فضای سرویس و دسترسی تجهیزات"),
+    ]
+    rows = "".join(
+        f"<tr><td>{html.escape(pair)}</td><td>{html.escape(check)}</td>"
+        f"<td class='pending'>نیازمند مدل BIM</td><td>{html.escape(source_note)}</td></tr>"
+        for pair, check in checks
+    )
+    return f"""<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<title>گزارش آمادگی تشخیص تداخل - {html.escape(project["project_name"])}</title>
+<style>
+body{{font-family:Tahoma,Arial,sans-serif;max-width:1000px;margin:40px auto;color:#172033;line-height:1.8}}
+h1{{color:#4338ca;border-bottom:3px solid #6366f1;padding-bottom:12px}}
+.meta{{background:#f1f5f9;padding:16px;border-radius:10px;margin:20px 0}}
+table{{width:100%;border-collapse:collapse;margin:20px 0}}
+th,td{{border:1px solid #cbd5e1;padding:10px;text-align:right}}
+th{{background:#e2e8f0}}td:first-child{{font-weight:bold}}
+.pending{{color:#b45309;font-weight:bold;background:#fffbeb}}
+.notice{{background:#fff7ed;border:1px solid #fdba74;padding:14px;border-radius:8px}}
+</style></head><body>
+<h1>گزارش آمادگی تشخیص تداخل</h1>
+<div class="meta"><b>پروژه:</b> {html.escape(project["project_name"])}<br>
+<b>موقعیت:</b> {html.escape(project["city"])}<br>
+<b>طبقات:</b> {project["floors"]} — <b>زیربنای کل:</b> {project["floor_area"] * project["floors"]} m²</div>
+<table><thead><tr><th>جفت رشته</th><th>کنترل مورد انتظار</th><th>وضعیت</th><th>یادداشت</th></tr></thead>
+<tbody>{rows}</tbody></table>
+<div class="notice">این گزارش، ماتریس کنترل اولیه است و تشخیص برخورد واقعی انجام نشده است. نتیجه نهایی باید پس از دریافت مدل‌های BIM و توسط مهندس هماهنگ‌کننده کنترل شود.</div>
+</body></html>"""
+
+
+def _make_takeoff_csv(project: dict, body: DesignPackageRequest) -> str:
+    total_area = body.floor_area * body.floors
+    rows = [
+        ["رشته", "آیتم", "واحد", "مقدار تخمینی", "سطح اعتبار"],
+        ["معماری", "زیربنای کل", "m²", round(total_area, 2), "برآورد اولیه"],
+        ["سازه", "حجم تقریبی بتن", "m³", round(total_area * 0.35, 2), "برآورد اولیه"],
+        ["سازه", "وزن تقریبی میلگرد", "ton", round(total_area * 0.045, 2), "برآورد اولیه"],
+        ["تأسیسات برقی", "طول تقریبی کابل و سیم", "m", round(total_area * 4.5, 2), "برآورد اولیه"],
+        ["تأسیسات مکانیکی", "سطح تقریبی کانال", "m²", round(total_area * 0.18, 2), "برآورد اولیه"],
+        ["تأسیسات مکانیکی", "طول تقریبی لوله‌کشی", "m", round(total_area * 0.12, 2), "برآورد اولیه"],
+    ]
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerows(rows)
+    return (
+        f"# ARYAN Quantity Takeoff - {project['project_name']}\n"
+        "# این فایل برآورد اولیه است و برای خرید یا قرارداد نهایی قابل استناد نیست.\n"
+        + output.getvalue()
+    )
+
+
 def _package_discipline_data(body: DesignPackageRequest) -> dict:
     total_area = body.floor_area * body.floors
     return {
@@ -221,6 +284,26 @@ async def create_design_package(
         }
         files_to_zip.extend([obj_name, dxf_name, booklet_name])
 
+    clash_name = "05-clash-detection-readiness.html"
+    takeoff_name = "06-quantity-takeoff.csv"
+    (output_dir / clash_name).write_text(
+        _make_clash_report(project, body.has_architecture_plan), encoding="utf-8"
+    )
+    (output_dir / takeoff_name).write_text(
+        _make_takeoff_csv(project, body), encoding="utf-8"
+    )
+    outputs["clash_detection"] = {
+        "name": clash_name,
+        "kind": "HTML",
+        "url": f"/engineering/packages/{job_id}/outputs/project/clash_detection",
+    }
+    outputs["quantity_takeoff"] = {
+        "name": takeoff_name,
+        "kind": "CSV",
+        "url": f"/engineering/packages/{job_id}/outputs/project/quantity_takeoff",
+    }
+    files_to_zip.extend([clash_name, takeoff_name])
+
     zip_name = f"{body.project_name.strip().replace(' ', '_')}-ARYAN-design-package.zip"
     zip_path = output_dir / zip_name
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as archive:
@@ -267,7 +350,12 @@ async def download_package_output(
     ).first()
     if not job:
         raise HTTPException(status_code=404, detail="پروژه یافت نشد")
-    output = job.outputs.get("package") if discipline == "package" else job.outputs.get(discipline, {}).get(output_kind)
+    if discipline == "package":
+        output = job.outputs.get("package")
+    elif discipline == "project":
+        output = job.outputs.get(output_kind)
+    else:
+        output = job.outputs.get(discipline, {}).get(output_kind)
     if not output:
         raise HTTPException(status_code=404, detail="خروجی یافت نشد")
     file_path = STORAGE_ROOT / job_id / "outputs" / output["name"]

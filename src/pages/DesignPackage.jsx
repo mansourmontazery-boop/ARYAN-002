@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  ArrowRight, Box, Building2, Check, CheckCircle2, Download, FileCode2,
-  FileText, Info, Layers3, LockKeyhole, Map, Package, UploadCloud, X, Zap
+  AlertTriangle, ArrowRight, Box, Building2, Check, CheckCircle2, Download, FileCode2,
+  FileText, Info, Layers3, LockKeyhole, Map, Package, Ruler, UploadCloud, X, Zap
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import api from '../api/client'
@@ -157,7 +157,8 @@ export default function DesignPackage() {
       const url = URL.createObjectURL(response.data)
       const anchor = document.createElement('a')
       anchor.href = url
-      anchor.download = discipline === 'package' ? job.outputs.package.name : job.outputs[discipline][kind].name
+      const output = discipline === 'package' ? job.outputs.package : discipline === 'project' ? job.outputs[kind] : job.outputs[discipline][kind]
+      anchor.download = output.name
       document.body.appendChild(anchor)
       anchor.click()
       anchor.remove()
@@ -238,14 +239,14 @@ export default function DesignPackage() {
                   })}
                 </div>
                 {!user && <div className="flex items-center gap-2 text-xs text-slate-500 mt-4"><LockKeyhole size={14} />برای ساخت پکیج <Link to="/login" className="text-indigo-300">وارد شوید</Link></div>}
-                {!job ? <button onClick={createPackage} disabled={saving} className="w-full mt-5 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-indigo-600 to-violet-600 py-3 text-sm font-semibold disabled:opacity-50">{saving ? <><span className="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin" /> در حال طراحی پکیج...</> : <><Package size={17} /> شروع طراحی چهار رشته</>}</button> : <button onClick={() => download('package', 'package')} className="w-full mt-5 flex items-center justify-center gap-2 rounded-xl bg-emerald-600/80 hover:bg-emerald-500 py-3 text-sm font-semibold"><Download size={17} /> دانلود کل پکیج ZIP</button>}
+                 {!job ? <button onClick={createPackage} disabled={saving} className="w-full mt-5 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-indigo-600 to-violet-600 py-3 text-sm font-semibold disabled:opacity-50">{saving ? <><span className="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin" /> در حال طراحی پکیج...</> : <><Package size={17} /> شروع طراحی چهار رشته</>}</button> : <><button onClick={() => download('package', 'package')} className="w-full mt-5 flex items-center justify-center gap-2 rounded-xl bg-emerald-600/80 hover:bg-emerald-500 py-3 text-sm font-semibold"><Download size={17} /> دانلود کل پکیج ZIP</button><div className="grid grid-cols-2 gap-2 mt-2"><button onClick={() => download('project', 'clash_detection')} className="flex items-center justify-center gap-2 rounded-lg border border-amber-500/25 bg-amber-500/10 py-2 text-[11px] text-amber-200 hover:bg-amber-500/20"><AlertTriangle size={14} /> گزارش Clash</button><button onClick={() => download('project', 'quantity_takeoff')} className="flex items-center justify-center gap-2 rounded-lg border border-cyan-500/25 bg-cyan-500/10 py-2 text-[11px] text-cyan-200 hover:bg-cyan-500/20"><Ruler size={14} /> Quantity Takeoff</button></div></>}
               </div>
             )}
           </div>
         </div>
 
         <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {[['۳بعدی', 'مدل هماهنگ هر رشته', Box], ['۲بعدی', 'پلان قابل استفاده در CAD', FileCode2], ['محاسبات', 'دفترچه اولیه هر بخش', FileText]].map(([title, desc, Icon]) => <div key={title} className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/50 p-3"><Icon size={17} className="text-slate-500" /><div><div className="text-xs text-slate-300">{title}</div><div className="text-[10px] text-slate-600 mt-0.5">{desc}</div></div></div>)}
+           {[['۳بعدی', 'مدل هماهنگ هر رشته', Box], ['۲بعدی', 'پلان قابل استفاده در CAD', FileCode2], ['محاسبات', 'دفترچه اولیه هر بخش', FileText], ['Clash', 'ماتریس کنترل اولیه', AlertTriangle], ['متره', 'برآورد اولیه مصالح', Ruler]].map(([title, desc, Icon]) => <div key={title} className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/50 p-3"><Icon size={17} className="text-slate-500" /><div><div className="text-xs text-slate-300">{title}</div><div className="text-[10px] text-slate-600 mt-0.5">{desc}</div></div></div>)}
         </div>
       </div>
     </div>

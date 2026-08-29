@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse
 import os
 
 from backend.database import engine, SessionLocal, Base
-from backend.models import User, Tenant, Role, UserRole, Notification
+from backend.models import User, Tenant, Role, UserRole, Notification, PlatformModule
 from backend.auth import get_password_hash
 
 # Import all models to register them
@@ -24,7 +24,7 @@ app.add_middleware(
 )
 
 # Routers
-from backend.routers import auth, users, roles, tenants, analytics, notifications, reports
+from backend.routers import auth, users, roles, tenants, analytics, notifications, reports, modules, engineering
 app.include_router(auth.router, prefix="/api")
 app.include_router(users.router, prefix="/api")
 app.include_router(roles.router, prefix="/api")
@@ -32,6 +32,8 @@ app.include_router(tenants.router, prefix="/api")
 app.include_router(analytics.router, prefix="/api")
 app.include_router(notifications.router, prefix="/api")
 app.include_router(reports.router, prefix="/api")
+app.include_router(modules.router, prefix="/api")
+app.include_router(engineering.router, prefix="/api")
 
 @app.get("/api/health")
 def health():
@@ -175,8 +177,53 @@ def seed_database():
     finally:
         db.close()
 
+
+def seed_platform_modules():
+    """Create the module registry without changing existing tenant data."""
+    module_rows = [
+        ("core_home", "هسته + HOME", "Core + HOME", "هسته مرکزی و هاب اصلی پلتفرم", "/home", "ماژول ۰", "#7c3aed", True, 0),
+        ("splash", "صفحه آغازین", "Splash Page", "ورودی هوشمند و معرفی پلتفرم", "/", "ماژول ۱", "#6366f1", True, 1),
+        ("crypto", "رمزارز ARYAN", "ARYAN Crypto", "کوین بومی پلتفرم و تسویه جهانی", "/crypto", "ماژول ۲", "#8b5cf6", False, 2),
+        ("email", "ایمیل", "Email", "سیستم ایمیل داخلی امن پلتفرم", "/email", "ماژول ۳", "#64748b", False, 3),
+        ("store", "فروشگاه ARYAN", "ARYAN Store", "فروشگاه محصولات و کالاهای متنوع", "/store", "ماژول ۴", "#10b981", False, 4),
+        ("customer_club", "باشگاه مشتریان", "Customer Club", "سطوح وفاداری و جوایز مشتریان", "/club/customers", "ماژول ۵", "#f97316", False, 5),
+        ("marketer_club", "باشگاه بازاریابان", "Marketer Club", "پاداش و ابزارهای بازاریابان", "/club/marketers", "ماژول ۶", "#eab308", False, 6),
+        ("company", "خدمات شرکت‌ها", "Company Services", "خدمات بازرگانی، مهندسی، پروژه و حقوقی", "/enterprise", "ماژول ۷", "#3b82f6", True, 7),
+        ("social", "شبکه اجتماعی", "Social Network", "شبکه اجتماعی یکپارچه پلتفرم", "/social", "ماژول ۸", "#ec4899", False, 8),
+        ("forum", "تالار گفتگو", "Forum", "تبادل نظر تخصصی جامعه", "/forum", "ماژول ۹", "#06b6d4", False, 9),
+        ("exchange", "صرافی ARYAN", "ARYAN Exchange", "معاملات رمزارز، طلا، نفت و ارز", "/exchange", "ماژول ۱۰", "#f59e0b", False, 10),
+        ("news", "اخبار", "News", "اخبار بازارهای مالی و فناوری", "/news", "ماژول ۱۱", "#84cc16", False, 11),
+        ("research", "پژوهش", "Research", "تحلیل‌ها و گزارش‌های تخصصی", "/research", "ماژول ۱۲", "#a78bfa", False, 12),
+        ("about", "درباره ما", "About", "معرفی پلتفرم و تیم آریان", "/about", "ماژول ۱۳", "#94a3b8", False, 13),
+    ]
+
+    db = SessionLocal()
+    try:
+        for key, name, name_en, description, route, chapter, color, is_active, sort_order in module_rows:
+            module = db.query(PlatformModule).filter(PlatformModule.key == key).first()
+            if module:
+                continue
+            db.add(PlatformModule(
+                key=key,
+                name=name,
+                name_en=name_en,
+                description=description,
+                route=route,
+                chapter=chapter,
+                color=color,
+                is_active=is_active,
+                sort_order=sort_order,
+            ))
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        print(f"❌ Module seed error: {e}")
+    finally:
+        db.close()
+
 # Seed on startup
 seed_database()
+seed_platform_modules()
 
 if __name__ == "__main__":
     import uvicorn

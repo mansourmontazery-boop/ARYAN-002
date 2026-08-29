@@ -4,6 +4,14 @@ import { useAuth } from '../contexts/AuthContext'
 import { useGeo } from '../contexts/GeoContext'
 import { Zap, Globe, ChevronDown, LogIn, LayoutDashboard, Menu, X } from 'lucide-react'
 
+const NAV_ITEMS = [
+  { label: 'فروشگاه', path: '/store' },
+  { label: 'صرافی', path: '/exchange' },
+  { label: 'شبکه اجتماعی', path: '/social' },
+  { label: 'خدمات شرکت‌ها', path: '/enterprise' },
+  { label: 'اخبار', path: '/news' },
+]
+
 export default function HomeHeader({ onMenuToggle, menuOpen }) {
   const navigate = useNavigate()
   const { user } = useAuth()
@@ -29,10 +37,10 @@ export default function HomeHeader({ onMenuToggle, menuOpen }) {
 
         {/* Center nav */}
         <nav className="hidden lg:flex items-center gap-1">
-          {['فروشگاه', 'صرافی', 'شبکه اجتماعی', 'خدمات شرکت‌ها', 'اخبار'].map((item, i) => (
-            <button key={i}
+          {NAV_ITEMS.map((item) => (
+            <button key={item.path} onClick={() => navigate(item.path)}
               className="px-4 py-2 text-slate-400 hover:text-white text-sm rounded-xl hover:bg-white/5 transition-all">
-              {item}
+              {item.label}
             </button>
           ))}
         </nav>

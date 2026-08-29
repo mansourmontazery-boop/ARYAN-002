@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, Link } from 'react-router-dom'
 import { AuthProvider } from './contexts/AuthContext'
 import { GeoProvider } from './contexts/GeoContext'
 import PrivateRoute from './components/PrivateRoute'
@@ -16,6 +16,10 @@ import Roles from './pages/Roles'
 import Tenants from './pages/Tenants'
 import Notifications from './pages/Notifications'
 import Reports from './pages/Reports'
+import EnterpriseServices from './pages/EnterpriseServices'
+import EnterpriseCategory from './pages/EnterpriseCategory'
+import MechanicalEngineering from './pages/MechanicalEngineering'
+import DesignPackage from './pages/DesignPackage'
 
 export default function App() {
   return (
@@ -28,7 +32,7 @@ export default function App() {
           <Route path="/login" element={<Login />} />
 
           {/* Admin panel */}
-          <Route path="/" element={<PrivateRoute><Layout /></PrivateRoute>}>
+          <Route element={<PrivateRoute><Layout /></PrivateRoute>}>
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="users" element={<Users />} />
             <Route path="roles" element={<Roles />} />
@@ -37,12 +41,17 @@ export default function App() {
             <Route path="reports" element={<Reports />} />
           </Route>
 
+          {/* Existing enterprise module */}
+          <Route path="/enterprise" element={<EnterpriseServices />} />
+          <Route path="/enterprise/engineering/package" element={<DesignPackage />} />
+          <Route path="/enterprise/:category" element={<EnterpriseCategory />} />
+          <Route path="/enterprise/engineering/mechanical" element={<MechanicalEngineering />} />
+
           {/* Module placeholders — به‌زودی */}
           <Route path="/store" element={<ComingSoon title="فروشگاه ARYAN" />} />
           <Route path="/exchange" element={<ComingSoon title="صرافی ARYAN" />} />
           <Route path="/crypto" element={<ComingSoon title="رمزارز ARYAN" />} />
           <Route path="/social" element={<ComingSoon title="شبکه اجتماعی" />} />
-          <Route path="/company" element={<ComingSoon title="خدمات شرکت‌ها" />} />
           <Route path="/club/customers" element={<ComingSoon title="باشگاه مشتریان" />} />
           <Route path="/club/marketers" element={<ComingSoon title="باشگاه بازاریابان" />} />
           <Route path="/forum" element={<ComingSoon title="تالار گفتگو" />} />
@@ -71,9 +80,9 @@ function ComingSoon({ title }) {
         <h1 className="text-2xl font-bold text-white mb-2">{title}</h1>
         <p className="text-slate-500">این ماژول در حال توسعه است — به‌زودی</p>
       </div>
-      <a href="/home" className="text-violet-400 text-sm hover:text-violet-300 transition-colors">
+      <Link to="/home" className="text-violet-400 text-sm hover:text-violet-300 transition-colors">
         ← بازگشت به صفحه اصلی
-      </a>
+      </Link>
     </div>
   )
 }

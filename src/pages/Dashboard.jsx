@@ -5,7 +5,7 @@ import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend
 } from 'recharts'
-import { Users, Building2, Bell, TrendingUp, UserCheck, Activity, RefreshCw } from 'lucide-react'
+import { Users, Building2, Bell, TrendingUp, UserCheck, Activity, RefreshCw, Power, CheckCircle2, LockKeyhole } from 'lucide-react'
 
 const COLORS = ['#6366f1', '#8b5cf6', '#a78bfa', '#c4b5fd']
 
@@ -39,6 +39,8 @@ export default function Dashboard() {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [byTenant, setByTenant] = useState([])
+  const [modules, setModules] = useState([])
+  const [moduleUpdating, setModuleUpdating] = useState(null)
 
   const loadData = () => {
     setLoading(true)
@@ -52,7 +54,28 @@ export default function Dashboard() {
       .finally(() => setLoading(false))
   }
 
-  useEffect(() => { loadData() }, [])
+  const loadModules = () => {
+    api.get('/modules/')
+      .then(({ data }) => setModules(data))
+      .catch(console.error)
+  }
+
+  const toggleModule = async (module) => {
+    setModuleUpdating(module.key)
+    try {
+      const { data } = await api.patch(`/modules/${module.key}`, { is_active: !module.is_active })
+      setModules(current => current.map(item => item.key === data.key ? data : item))
+    } catch (error) {
+      console.error(error)
+    } finally {
+      setModuleUpdating(null)
+    }
+  }
+
+  useEffect(() => {
+    loadData()
+    loadModules()
+  }, [])
 
   if (loading) {
     return (
@@ -89,6 +112,63 @@ export default function Dashboard() {
         <StatCard icon={Activity} label="مستاجران فعال" value={stats.active_tenants} color="bg-teal-600" />
         <StatCard icon={Bell} label="اعلان‌های خوانده نشده" value={stats.unread_notifications} color="bg-orange-600" />
       </div>
+
+      {user?.is_superadmin && (
+        <section className="bg-slate-900 border border-slate-700/50 rounded-2xl p-5">
+          <div className="flex items-start justify-between gap-4 mb-5">
+            <div>
+              <h2 className="text-white font-semibold flex items-center gap-2">
+                <Power size={18} className="text-indigo-400" />
+                مدیریت ماژول‌های پلتفرم
+              </h2>
+              <p className="text-slate-500 text-xs mt-1">
+                وضعیت نمایش و دسترسی ماژول‌ها در HOME را کنترل کنید
+              </p>
+            </div>
+            <span className="text-xs text-slate-500">
+              {modules.filter(module => module.is_active).length} فعال از {modules.length}
+            </span>
+          </div>
+
+          {modules.length === 0 ? (
+            <div className="flex items-center gap-2 text-slate-500 text-sm py-4">
+              <div className="w-4 h-4 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+              در حال دریافت فهرست ماژول‌ها...
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+              {modules.map(module => (
+                <div key={module.key} className="flex items-center gap-3 p-3 rounded-xl bg-slate-800/50 border border-slate-700/50">
+                  <div
+                    className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
+                    style={{
+                      background: module.is_active ? `${module.color || '#6366f1'}22` : 'rgba(71,85,105,0.2)',
+                    }}
+                  >
+                    {module.is_active
+                      ? <CheckCircle2 size={17} style={{ color: module.color || '#818cf8' }} />
+                      : <LockKeyhole size={16} className="text-slate-600" />}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-slate-200 text-sm truncate">{module.name}</div>
+                    <div className={`text-xs mt-0.5 ${module.is_active ? 'text-emerald-400' : 'text-slate-600'}`}>
+                      {module.is_active ? 'فعال' : 'غیرفعال'}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => toggleModule(module)}
+                    disabled={moduleUpdating === module.key || module.key === 'core_home'}
+                    aria-label={`${module.is_active ? 'غیرفعال کردن' : 'فعال کردن'} ${module.name}`}
+                    className={`relative w-10 h-5 rounded-full transition-colors flex-shrink-0 disabled:opacity-50 ${module.is_active ? 'bg-indigo-600' : 'bg-slate-700'}`}
+                  >
+                    <span className={`absolute top-1 w-3 h-3 rounded-full bg-white transition-all ${module.is_active ? 'left-1' : 'left-6'}`} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Charts row 1 */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">

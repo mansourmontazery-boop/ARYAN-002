@@ -2,6 +2,7 @@
   "name": "workspace",
   "version": "1.0.0",
   "description": "https://chatgpt.com/s/t_6a351b56acb48191b8334d697cf6f171# ARYAN002 git init git add . git commit -m \"initial commit\" git push origin main",
+  "type": "module",
   "main": "index.js",
   "dependencies": {
     "@tailwindcss/postcss": "^4.3.3",

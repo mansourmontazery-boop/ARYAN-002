@@ -109,3 +109,34 @@ class ActivityMetric(Base):
     metric_value = Column(Float, default=0)
     date = Column(DateTime, default=datetime.utcnow)
     metadata_ = Column("metadata", JSON, default=dict)
+
+
+class PlatformModule(Base):
+    __tablename__ = "platform_modules"
+
+    id = Column(Integer, primary_key=True, index=True)
+    key = Column(String(80), unique=True, nullable=False, index=True)
+    name = Column(String(255), nullable=False)
+    name_en = Column(String(255), nullable=False)
+    description = Column(Text, nullable=True)
+    route = Column(String(255), nullable=False)
+    chapter = Column(String(80), nullable=True)
+    color = Column(String(20), nullable=True)
+    is_active = Column(Boolean, default=False, nullable=False)
+    sort_order = Column(Integer, default=0, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class EngineeringJob(Base):
+    __tablename__ = "engineering_jobs"
+
+    id = Column(String(36), primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    project_name = Column(String(255), nullable=False)
+    original_filename = Column(String(255), nullable=False)
+    system_type = Column(String(80), nullable=False)
+    status = Column(String(40), default="completed", nullable=False)
+    input_data = Column(JSON, default=dict)
+    outputs = Column(JSON, default=dict)
+    source_path = Column(String(500), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)

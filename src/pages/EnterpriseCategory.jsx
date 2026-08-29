@@ -60,7 +60,8 @@ const categoryData = {
         name: 'Mechanical',
         fullName: 'مهندسی مکانیک',
         desc: 'طراحی سیستم‌های تهویه مطبوع، لوله‌کشی و تاسیسات مکانیکی',
-        features: ['HVAC', 'لوله‌کشی آب و فاضلاب', 'سیستم اطفاء حریق', 'گاز رسانی', 'بهینه‌سازی انرژی']
+        features: ['HVAC', 'لوله‌کشی آب و فاضلاب', 'سیستم اطفاء حریق', 'گاز رسانی', 'بهینه‌سازی انرژی'],
+        path: '/enterprise/engineering/mechanical'
       },
       {
         name: 'BIM',
@@ -199,7 +200,7 @@ export default function EnterpriseCategory() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <div className="mb-4 flex items-center gap-2 text-sm text-gray-500">
-        <Link to="/" className="hover:text-indigo-400 transition-colors">خانه</Link>
+        <Link to="/home" className="hover:text-indigo-400 transition-colors">خانه</Link>
         <ChevronLeft size={14} />
         <Link to="/enterprise" className="hover:text-indigo-400 transition-colors">خدمات شرکت‌ها</Link>
         <ChevronLeft size={14} />
@@ -210,6 +211,20 @@ export default function EnterpriseCategory() {
         <h1 className="text-3xl md:text-4xl font-black text-white mb-2">{data.title}</h1>
         <div className="w-16 h-1 rounded-full" style={{ background: data.color }}></div>
       </div>
+
+      {category === 'engineering' && (
+        <div className="mb-8 rounded-2xl p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+          style={{ background: 'linear-gradient(135deg, rgba(99,102,241,0.16), rgba(6,182,212,0.1))', border: '1px solid rgba(99,102,241,0.3)' }}>
+          <div>
+            <h2 className="text-white font-bold text-lg mb-1">پکیج کامل طراحی ساختمان</h2>
+            <p className="text-gray-400 text-sm">فقط اطلاعات ساختمان یا نقشه معماری را بدهید؛ خروجی معماری، سازه، برق و مکانیک را یک‌جا دریافت کنید.</p>
+          </div>
+          <Link to="/enterprise/engineering/package" className="flex-shrink-0 px-5 py-2.5 rounded-xl text-sm font-medium text-white"
+            style={{ background: 'linear-gradient(135deg, #6366f1, #06b6d4)' }}>
+            شروع فرم طراحی
+          </Link>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
         {data.services.map((service, i) => (
@@ -238,12 +253,22 @@ export default function EnterpriseCategory() {
               ))}
             </div>
 
-            <button
-              className="mt-5 w-full py-2 rounded-lg text-sm font-medium transition-all hover:opacity-90"
-              style={{ background: `${data.color}22`, color: data.color, border: `1px solid ${data.color}44` }}
-            >
-              درخواست این خدمت
-            </button>
+            {service.path ? (
+              <Link
+                to={service.path}
+                className="mt-5 w-full block text-center py-2 rounded-lg text-sm font-medium transition-all hover:opacity-90"
+                style={{ background: `${data.color}22`, color: data.color, border: `1px solid ${data.color}44` }}
+              >
+                ورود به فضای طراحی
+              </Link>
+            ) : (
+              <button
+                className="mt-5 w-full py-2 rounded-lg text-sm font-medium transition-all hover:opacity-90"
+                style={{ background: `${data.color}22`, color: data.color, border: `1px solid ${data.color}44` }}
+              >
+                درخواست این خدمت
+              </button>
+            )}
           </div>
         ))}
       </div>

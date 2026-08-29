@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useGeo } from '../contexts/GeoContext'
+import api from '../api/client'
 import HomeHeader from '../components/HomeHeader'
 import {
   Zap, ShoppingBag, TrendingUp, Users, Building2, MessageSquare,
@@ -37,7 +38,7 @@ const MODULES = [
     id: 'company', title: 'خدمات شرکت‌ها', titleEn: 'Company Services',
     icon: Building2, color: '#3b82f6', glow: '#3b82f633',
     desc: 'DCC AI، CRM، مدیریت پروژه، مهندسی و خدمات حقوقی',
-    status: 'coming', path: '/company', chapter: 'فصل هشتم'
+    status: 'active', path: '/enterprise', chapter: 'فصل هشتم'
   },
   {
     id: 'customer_club', title: 'باشگاه مشتریان', titleEn: 'Customer Club',
@@ -94,8 +95,19 @@ export default function Home() {
   const navigate = useNavigate()
   const { lang } = useGeo()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [moduleStatus, setModuleStatus] = useState({})
   const isRTL = lang.dir === 'rtl'
   const Arrow = isRTL ? ArrowLeft : ArrowRight
+
+  useEffect(() => {
+    api.get('/modules/')
+      .then(({ data }) => {
+        setModuleStatus(Object.fromEntries(data.map(module => [module.key, module.is_active])))
+      })
+      .catch(() => {
+        // The static defaults keep HOME usable while the API is unavailable.
+      })
+  }, [])
 
   return (
     <div className="min-h-screen" dir={lang.dir}
@@ -107,10 +119,17 @@ export default function Home() {
       {menuOpen && (
         <div className="fixed inset-0 z-40 pt-16" style={{ background: 'rgba(6,8,24,0.98)' }}>
           <div className="p-6 space-y-2">
-            {['فروشگاه', 'صرافی', 'شبکه اجتماعی', 'خدمات شرکت‌ها', 'اخبار', 'درباره ما'].map((item, i) => (
-              <button key={i} onClick={() => setMenuOpen(false)}
+            {[
+              { label: 'فروشگاه', path: '/store' },
+              { label: 'صرافی', path: '/exchange' },
+              { label: 'شبکه اجتماعی', path: '/social' },
+              { label: 'خدمات شرکت‌ها', path: '/enterprise' },
+              { label: 'اخبار', path: '/news' },
+              { label: 'درباره ما', path: '/about' },
+            ].map((item) => (
+              <button key={item.path} onClick={() => { setMenuOpen(false); navigate(item.path) }}
                 className="w-full text-right px-4 py-3 text-slate-300 hover:text-white hover:bg-white/5 rounded-xl transition-all text-base">
-                {item}
+                {item.label}
               </button>
             ))}
           </div>
@@ -182,11 +201,12 @@ export default function Home() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {MODULES.map((mod) => {
             const Icon = mod.icon
+            const isActive = moduleStatus[mod.id] ?? (mod.status === 'active')
             return (
               <div
                 key={mod.id}
-                onClick={() => mod.status === 'active' ? navigate(mod.path) : null}
-                className="group relative rounded-2xl p-5 transition-all duration-300 cursor-pointer"
+                onClick={() => isActive ? navigate(mod.path) : null}
+                className={`group relative rounded-2xl p-5 transition-all duration-300 ${isActive ? 'cursor-pointer' : 'cursor-default'}`}
                 style={{
                   background: 'rgba(255,255,255,0.02)',
                   border: `1px solid rgba(255,255,255,0.07)`,
@@ -210,7 +230,7 @@ export default function Home() {
 
                 {/* Status */}
                 <div className="absolute top-3 right-3">
-                  {mod.status === 'active' ? (
+                  {isActive ? (
                     <span className="flex items-center gap-1 text-xs text-emerald-400">
                       <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" />
                       فعال
@@ -234,7 +254,7 @@ export default function Home() {
 
                 <p className="text-slate-400 text-xs leading-relaxed line-clamp-2">{mod.desc}</p>
 
-                {mod.status === 'active' && (
+                {isActive && (
                   <div className="mt-4 flex items-center gap-1 text-xs font-medium" style={{ color: mod.color }}>
                     ورود به ماژول <Arrow size={12} />
                   </div>

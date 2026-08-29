@@ -55,7 +55,7 @@ export default function EnterpriseServices() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <div className="mb-4 flex items-center gap-2 text-sm text-gray-500">
-        <Link to="/" className="hover:text-indigo-400 transition-colors">خانه</Link>
+          <Link to="/home" className="hover:text-indigo-400 transition-colors">خانه</Link>
         <ChevronLeft size={14} />
         <span className="text-gray-300">خدمات شرکت‌ها</span>
       </div>

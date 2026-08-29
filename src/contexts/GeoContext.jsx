@@ -18,20 +18,26 @@ export function GeoProvider({ children }) {
   const [geoDetected, setGeoDetected] = useState(false)
 
   useEffect(() => {
-    // Auto-detect via IP
-    fetch('https://ipapi.co/json/')
-      .then(r => r.json())
-      .then(data => {
-        if (!localStorage.getItem('aryan_lang')) {
-          const countryCode = data.country_code || 'IR'
-          setCountry(countryCode)
-          const map = { IR: 'fa', US: 'en', GB: 'en', SA: 'ar', AE: 'ar', TR: 'tr', DE: 'en' }
-          const detected = LANGUAGES.find(l => l.code === (map[countryCode] || 'en')) || LANGUAGES[0]
-          setLang(detected)
-        }
-        setGeoDetected(true)
-      })
-      .catch(() => setGeoDetected(true))
+    // Prefer a cached result and the browser timezone. This keeps the first
+    // render reliable when an external IP service is rate-limited or blocked.
+    const savedLanguage = localStorage.getItem('aryan_lang')
+    const savedCountry = localStorage.getItem('aryan_country')
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''
+    const timezoneCountry = timezone.startsWith('Asia/Tehran') ? 'IR'
+      : timezone.startsWith('America/') ? 'US'
+        : timezone.startsWith('Europe/Istanbul') ? 'TR'
+          : timezone.startsWith('Asia/Riyadh') || timezone.startsWith('Asia/Dubai') ? 'SA'
+            : 'IR'
+    const countryCode = savedCountry || timezoneCountry
+    setCountry(countryCode)
+    localStorage.setItem('aryan_country', countryCode)
+
+    if (!savedLanguage) {
+      const map = { IR: 'fa', US: 'en', GB: 'en', SA: 'ar', AE: 'ar', TR: 'tr', DE: 'en' }
+      const detected = LANGUAGES.find(l => l.code === (map[countryCode] || 'en')) || LANGUAGES[0]
+      setLang(detected)
+    }
+    setGeoDetected(true)
   }, [])
 
   useEffect(() => {
